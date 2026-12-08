@@ -19,7 +19,8 @@
     #login-screen { display: none; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 100%; padding: 20px; gap: 12px; background: #313338; }
     #app { display: none; width: 100%; height: 100%; }
     .server-rail { width: 62px; background: var(--bg-rail); display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 9px; overflow-y: auto; flex-shrink: 0; }
-    .srv-icon { width: 44px; height: 44px; border-radius: 50%; background: #313338; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 17px; cursor: pointer; transition: 0.2s; flex-shrink: 0; }
+    .srv-icon { width: 44px; height: 44px; border-radius: 50%; background: #313338; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 17px; cursor: pointer; transition: 0.2s; flex-shrink: 0; overflow: hidden; }
+    .srv-icon img { width: 100%; height: 100%; object-fit: cover; }
     .srv-icon.active, .srv-icon:hover { border-radius: 14px; background: var(--accent); }
     .srv-add { background: #2b2d31; color: #23a55a; font-size: 22px; }
     .rail-sep { width: 30px; height: 2px; background: #3f4147; border-radius: 2px; }
@@ -106,7 +107,7 @@
   <div class="modal" id="srv-modal"><div class="modal-box">
     <h3>Create or Join Server</h3>
     <input id="new-srv-name" placeholder="New Server Name" />
-    <input id="new-srv-icon" placeholder="Server Emoji (e.g. 🎮)" maxlength="2" />
+    <label class="btn-gray" style="text-align:center;cursor:pointer">Upload Server Picture (Optional)<input type="file" accept="image/*" style="display:none" onchange="handleNewSrvPic(event)" /></label>
     <button onclick="createServer()">Create Server (You = Admin)</button>
     <hr style="border-color:#3f4147" />
     <input id="join-srv-code" placeholder="Paste Friend's Server Code" />
@@ -114,11 +115,12 @@
     <button class="btn-red" onclick="closeModals()">Close</button>
   </div></div>
   <div class="modal" id="edit-srv-modal"><div class="modal-box">
-    <h3>Admin: Edit Server</h3>
+    <h3>Admin: Server Settings</h3>
     <input id="edit-srv-name" placeholder="New Server Name" />
-    <input id="edit-srv-icon" placeholder="New Server Emoji" maxlength="2" />
+    <label class="btn-gray" style="text-align:center;cursor:pointer">Upload Server Picture<input type="file" accept="image/*" style="display:none" onchange="handleEditSrvPic(event)" /></label>
     <button onclick="saveServerEdit()">Save Server Changes</button>
-    <button class="btn-red" onclick="closeModals()">Cancel</button>
+    <button class="btn-red" id="del-srv-btn" onclick="deleteServer()">Delete Entire Server</button>
+    <button class="btn-gray" onclick="closeModals()">Cancel</button>
   </div></div>
   <div class="modal" id="ch-modal"><div class="modal-box">
     <h3>Admin: Create Channel</h3>
@@ -149,7 +151,7 @@
     let myServers = JSON.parse(localStorage.getItem("df_servers") || '["main"]');
     let myDMs = JSON.parse(localStorage.getItem("df_dms") || "[]");
     let activeSrv = "main", activeCh = { name: "general", type: "text" }, isAdmin = false, allChannels = [];
-    let myPeer = null, myStream = null, roomChannel = null, muted = false, onlineMap = {};
+    let myPeer = null, myStream = null, roomChannel = null, muted = false, onlineMap = {}, tempNewIcon = "", tempEditIcon = "";
 
     function applyTheme() {
       const wp = localStorage.getItem("df_wp"), bg = localStorage.getItem("df_bg");
@@ -186,25 +188,27 @@
     }
 
     async function syncProfile() { await window.db.from("profiles").upsert([{ id: myId, name: currentUser, avatar: currentAvatar }]); }
-    function avHTML(n, a) { return a ? '<img src="' + a + '" />' : (n ? n[0].toUpperCase() : "?"); }
+    function avHTML(n, a) { return (a && a.startsWith("data:")) ? '<img src="' + a + '" />' : (a || (n ? n[0].toUpperCase() : "?")); }
     function updateProfileUI() {
       document.getElementById("my-mini-name").textContent = currentUser;
       document.getElementById("my-mini-av").innerHTML = avHTML(currentUser, currentAvatar);
       document.getElementById("set-name").value = currentUser;
     }
-          async function loadServers() {
+         async function loadServers() {
+      if (!myServers.includes("main")) myServers.unshift("main");
       const { data } = await window.db.from("servers").select("*").in("id", myServers);
       const rail = document.getElementById("server-rail"); rail.innerHTML = "";
       const dmBtn = document.createElement("div"); dmBtn.className = "srv-icon" + (activeSrv === "dms" ? " active" : "");
-      dmBtn.textContent = "💬"; dmBtn.title = "Direct Messages"; dmBtn.onclick = () => openDMHome();
-      rail.appendChild(dmBtn); rail.innerHTML += '<div class="rail-sep"></div>';
+      dmBtn.textContent = "💬"; dmBtn.title = "Direct Messages"; dmBtn.addEventListener("click", openDMHome);
+      rail.appendChild(dmBtn);
+      const sep = document.createElement("div"); sep.className = "rail-sep"; rail.appendChild(sep);
       (data || []).forEach(s => {
         const d = document.createElement("div"); d.className = "srv-icon" + (s.id === activeSrv ? " active" : "");
-        d.textContent = s.icon || s.name[0]; d.title = s.name; d.onclick = () => selectServer(s.id);
+        d.innerHTML = avHTML(s.name, s.icon); d.title = s.name; d.addEventListener("click", () => selectServer(s.id));
         rail.appendChild(d);
       });
       const add = document.createElement("div"); add.className = "srv-icon srv-add"; add.textContent = "+";
-      add.onclick = () => openModal("srv-modal"); rail.appendChild(add);
+      add.addEventListener("click", () => { tempNewIcon = ""; openModal("srv-modal"); }); rail.appendChild(add);
     }
 
     async function selectServer(id) {
@@ -217,27 +221,28 @@
         isAdmin = (id === "main" || srv.owner_id === myId);
         document.getElementById("srv-title").textContent = (isAdmin ? "👑 " : "") + srv.name;
         document.getElementById("edit-srv-name").value = srv.name;
-        document.getElementById("edit-srv-icon").value = srv.icon || "";
+        tempEditIcon = srv.icon || "";
+        document.getElementById("del-srv-btn").style.display = (id !== "main" && isAdmin) ? "block" : "none";
       }
       document.querySelectorAll(".admin-only").forEach(el => el.style.display = isAdmin ? "inline-block" : "none");
       const { data: chs } = await window.db.from("channels").select("*").eq("server_id", id);
       allChannels = chs || [];
-      const list = document.getElementById("ch-list"); list.innerHTML = '<div class="ch-sec">TEXT CHANNELS</div>';
+      const list = document.getElementById("ch-list"); list.innerHTML = "";
+      const sec1 = document.createElement("div"); sec1.className = "ch-sec"; sec1.textContent = "TEXT CHANNELS"; list.appendChild(sec1);
       allChannels.filter(c => c.type === "text").forEach(c => {
         const el = document.createElement("div"); el.className = "ch-item";
         el.innerHTML = "<span># " + c.name + "</span>" + (isAdmin && c.name !== "general" ? '<span onclick="delCh(event,' + c.id + ')" style="color:#da373c">×</span>' : "");
-        el.onclick = () => openChannel(c); list.appendChild(el);
+        el.addEventListener("click", () => openChannel(c)); list.appendChild(el);
       });
-      list.innerHTML += '<div class="ch-sec">VOICE CHANNELS</div>';
+      const sec2 = document.createElement("div"); sec2.className = "ch-sec"; sec2.textContent = "VOICE CHANNELS"; list.appendChild(sec2);
       allChannels.filter(c => c.type === "voice").forEach(c => {
         const el = document.createElement("div"); el.className = "ch-item";
         el.innerHTML = "<span>🔊 " + c.name + "</span>" + (isAdmin ? '<span onclick="delCh(event,' + c.id + ')" style="color:#da373c">×</span>' : "");
-        el.onclick = () => openChannel(c); list.appendChild(el);
+        el.addEventListener("click", () => openChannel(c)); list.appendChild(el);
       });
       if (allChannels.length) openChannel(allChannels[0]);
     }
-
-    function openChannel(ch) {
+          function openChannel(ch) {
       activeCh = ch;
       document.querySelectorAll(".ch-item").forEach(el => el.classList.toggle("active", el.textContent.includes(ch.name)));
       document.getElementById("active-ch-title").textContent = (ch.type === "voice" ? "🔊 " : "# ") + ch.name;
@@ -249,18 +254,20 @@
         document.getElementById("voice-controls").innerHTML = '<button onclick="joinVoice()">Join ' + ch.name + '</button>';
       }
     }
-          function openDMHome() {
+
+    function openDMHome() {
       activeSrv = "dms"; loadServers();
       document.getElementById("srv-title").textContent = "Direct Messages";
       document.getElementById("invite-btn").style.display = "none";
       document.querySelectorAll(".admin-only").forEach(el => el.style.display = "none");
-      const list = document.getElementById("ch-list"); list.innerHTML = '<div class="ch-sec">FRIENDS</div>';
+      const list = document.getElementById("ch-list"); list.innerHTML = "";
+      const sec = document.createElement("div"); sec.className = "ch-sec"; sec.textContent = "FRIENDS"; list.appendChild(sec);
       myDMs.forEach(dm => {
         const el = document.createElement("div"); el.className = "ch-item"; el.textContent = "@ " + dm.name;
-        el.onclick = () => startDM(dm.id, dm.name); list.appendChild(el);
+        el.addEventListener("click", () => startDM(dm.id, dm.name)); list.appendChild(el);
       });
       if (myDMs.length) startDM(myDMs[0].id, myDMs[0].name);
-      else { document.getElementById("active-ch-title").textContent = "Click Online to DM →"; document.getElementById("members-drawer").style.display = "flex"; }
+      else { document.getElementById("active-ch-title").textContent = "Click Online to DM →"; document.getElementById("members-drawer").style.display = "flex"; renderMembers(); }
     }
 
     function startDM(friendId, friendName) {
@@ -317,26 +324,45 @@
       const list = document.getElementById("members-list"); list.innerHTML = "";
       (data || []).forEach(p => {
         const row = document.createElement("div"); row.className = "member-row";
-        const safeName = p.name.replace(/'/g, "");
-        row.innerHTML = '<span style="color:' + (onlineMap[p.id] ? "#23a55a" : "#949ba4") + '">● ' + p.name + '</span>' + (p.id !== myId ? '<button class="btn-gray" style="padding:3px 6px;font-size:11px" onclick="startDM(\'' + p.id + '\',\'' + safeName + '\')">DM</button>' : "");
+        const sp = document.createElement("span"); sp.style.color = onlineMap[p.id] ? "#23a55a" : "#949ba4"; sp.textContent = "● " + p.name;
+        row.appendChild(sp);
+        if (p.id !== myId) {
+          const btn = document.createElement("button"); btn.className = "btn-gray"; btn.style.cssText = "padding:3px 6px;font-size:11px"; btn.textContent = "DM";
+          btn.addEventListener("click", () => startDM(p.id, p.name)); row.appendChild(btn);
+        }
         list.appendChild(row);
       });
     }
 
+    function resizePic(file, cb) {
+      const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = () => {
+        const c = document.createElement("canvas"); c.width = 96; c.height = 96; c.getContext("2d").drawImage(img, 0, 0, 96, 96); cb(c.toDataURL("image/jpeg", 0.7));
+      }; img.src = ev.target.result; }; r.readAsDataURL(file);
+    }
+    function handleNewSrvPic(e) { if (e.target.files[0]) resizePic(e.target.files[0], url => tempNewIcon = url); }
+    function handleEditSrvPic(e) { if (e.target.files[0]) resizePic(e.target.files[0], url => tempEditIcon = url); }
+    function handleAvatar(e) { if (e.target.files[0]) resizePic(e.target.files[0], url => currentAvatar = url); }
+
     async function createServer() {
-      const name = document.getElementById("new-srv-name").value.trim(), icon = document.getElementById("new-srv-icon").value.trim() || name[0];
-      if (!name) return; const id = "srv-" + Math.random().toString(36).slice(2, 8);
+      const name = document.getElementById("new-srv-name").value.trim(); if (!name) return;
+      const id = "srv-" + Math.random().toString(36).slice(2, 8), icon = tempNewIcon || name[0].toUpperCase();
       await window.db.from("servers").insert([{ id, name, icon, owner_id: myId }]);
       await window.db.from("channels").insert([{ server_id: id, name: "general", type: "text" }, { server_id: id, name: "Voice Chat", type: "voice" }]);
       myServers.push(id); localStorage.setItem("df_servers", JSON.stringify(myServers)); closeModals(); selectServer(id);
     }
-    async function saveServerEdit() { const name = document.getElementById("edit-srv-name").value.trim(), icon = document.getElementById("edit-srv-icon").value.trim(); if (name) { await window.db.from("servers").update({ name, icon }).eq("id", activeSrv); closeModals(); selectServer(activeSrv); } }
+    async function saveServerEdit() { const name = document.getElementById("edit-srv-name").value.trim(); if (name) { await window.db.from("servers").update({ name, icon: tempEditIcon }).eq("id", activeSrv); closeModals(); selectServer(activeSrv); } }
+    async function deleteServer() {
+      if (activeSrv === "main" || !confirm("Delete this entire server permanently?")) return;
+      await window.db.from("channels").delete().eq("server_id", activeSrv);
+      await window.db.from("servers").delete().eq("id", activeSrv);
+      myServers = myServers.filter(s => s !== activeSrv); localStorage.setItem("df_servers", JSON.stringify(myServers));
+      closeModals(); selectServer("main");
+    }
     async function joinServerByCode() { const id = document.getElementById("join-srv-code").value.trim(); const { data } = await window.db.from("servers").select("*").eq("id", id).single(); if (!data) return alert("Not found!"); if (!myServers.includes(id)) { myServers.push(id); localStorage.setItem("df_servers", JSON.stringify(myServers)); } closeModals(); selectServer(id); }
     function copyInvite() { prompt("Share Server Code:", activeSrv); }
     async function createChannel() { const name = document.getElementById("new-ch-name").value.trim(), type = document.getElementById("new-ch-type").value; if (name) { await window.db.from("channels").insert([{ server_id: activeSrv, name, type }]); closeModals(); selectServer(activeSrv); } }
     async function delCh(e, id) { e.stopPropagation(); if (confirm("Delete channel?")) { await window.db.from("channels").delete().eq("id", id); selectServer(activeSrv); } }
 
-    function handleAvatar(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); c.width = 96; c.height = 96; c.getContext("2d").drawImage(img, 0, 0, 96, 96); currentAvatar = c.toDataURL("image/jpeg", 0.7); }; img.src = ev.target.result; }; r.readAsDataURL(f); }
     function handleWallpaper(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"), s = Math.min(1, 900 / Math.max(img.width, img.height)); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); localStorage.setItem("df_wp", c.toDataURL("image/jpeg", 0.75)); applyTheme(); }; img.src = ev.target.result; }; r.readAsDataURL(f); }
     function setBgColor(hex) { localStorage.removeItem("df_wp"); localStorage.setItem("df_bg", hex); applyTheme(); }
     function resetWallpaper() { localStorage.removeItem("df_wp"); localStorage.setItem("df_bg", "#313338"); applyTheme(); }
