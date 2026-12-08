@@ -9,300 +9,305 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#313338" />
   <style>
+    :root { --bg-main: #313338; --bg-side: #2b2d31; --bg-rail: #1e1f22; --accent: #5865f2; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-    body { background: #313338; color: #f2f3f5; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(35, 165, 90, 0.4); } 50% { box-shadow: 0 0 14px 4px rgba(35, 165, 90, 0.25); } }
-    button { background: #5865f2; color: white; font-weight: bold; cursor: pointer; border: none; border-radius: 8px; padding: 10px 14px; font-size: 15px; transition: transform 0.12s ease, background 0.15s ease; }
+    body { background: var(--bg-main); color: #f2f3f5; height: 100dvh; display: flex; overflow: hidden; background-size: cover; background-position: center; }
+    @keyframes popIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    button { background: var(--accent); color: white; font-weight: bold; cursor: pointer; border: none; border-radius: 8px; padding: 9px 13px; font-size: 14px; transition: transform 0.12s; }
     button:active { transform: scale(0.94); }
-    input { background: #1e1f22; color: white; border: none; border-radius: 8px; padding: 12px; font-size: 16px; width: 100%; max-width: 320px; }
-    #login-screen { display: none; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 20px; gap: 14px; text-align: center; animation: popIn 0.35s ease; }
-    #app { display: none; flex-direction: column; height: 100%; }
-    header { background: #2b2d31; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e1f22; }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .online-pill { background: #1e1f22; color: #23a55a; font-size: 12px; padding: 3px 8px; border-radius: 12px; font-weight: bold; }
-    .tabs { display: flex; gap: 6px; }
-    .tab-btn { background: #383a40; padding: 6px 10px; font-size: 13px; }
-    .tab-btn.active { background: #5865f2; }
-    .channels { display: flex; gap: 6px; padding: 8px 12px; background: #232428; border-bottom: 1px solid #1e1f22; overflow-x: auto; }
-    .ch-btn { background: transparent; color: #949ba4; padding: 5px 10px; font-size: 13px; border-radius: 6px; }
-    .ch-btn.active { background: #383a40; color: #f2f3f5; }
-    #chat-view { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
-    #messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
-    .msg { background: #2b2d31; padding: 10px 12px; border-radius: 12px; display: flex; gap: 10px; align-items: flex-start; max-width: 90%; animation: popIn 0.22s ease; }
-    .avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #5865f2; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; overflow: hidden; }
+    input, select { background: #1e1f22; color: white; border: 1px solid #3f4147; border-radius: 8px; padding: 10px; font-size: 15px; width: 100%; }
+    #login-screen { display: none; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 100%; padding: 20px; gap: 12px; background: #313338; }
+    #app { display: none; width: 100%; height: 100%; }
+    .server-rail { width: 64px; background: var(--bg-rail); display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 10px; overflow-y: auto; flex-shrink: 0; }
+    .srv-icon { width: 46px; height: 46px; border-radius: 50%; background: #313338; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; cursor: pointer; transition: 0.2s; overflow: hidden; flex-shrink: 0; }
+    .srv-icon.active, .srv-icon:hover { border-radius: 14px; background: var(--accent); }
+    .srv-add { background: #2b2d31; color: #23a55a; font-size: 24px; }
+    .ch-sidebar { width: 180px; background: rgba(43,45,49,0.92); display: flex; flex-direction: column; border-right: 1px solid #1e1f22; flex-shrink: 0; }
+    .srv-header { padding: 12px; font-weight: bold; border-bottom: 1px solid #1e1f22; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+    .ch-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+    .ch-sec { font-size: 11px; color: #949ba4; font-weight: bold; margin: 8px 4px 2px; display: flex; justify-content: space-between; }
+    .ch-item { padding: 7px 8px; border-radius: 6px; color: #949ba4; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+    .ch-item.active, .ch-item:hover { background: #383a40; color: #f2f3f5; }
+    .user-bar { padding: 8px; background: #232428; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .main-area { flex: 1; display: flex; flex-direction: column; background: rgba(49,51,56,0.85); overflow: hidden; min-width: 0; }
+    .top-bar { padding: 11px 14px; border-bottom: 1px solid #1e1f22; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+    #messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { background: rgba(43,45,49,0.95); padding: 9px 11px; border-radius: 10px; display: flex; gap: 9px; align-items: flex-start; animation: popIn 0.2s ease; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; overflow: hidden; font-size: 14px; }
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .msg-body { word-break: break-word; flex: 1; }
-    .msg-header { display: flex; align-items: baseline; gap: 6px; margin-bottom: 3px; }
-    .msg-header strong { color: #949cf7; font-size: 14px; }
-    .msg-time { color: #949ba4; font-size: 11px; }
-    .chat-img { max-width: 230px; max-height: 230px; border-radius: 8px; margin-top: 6px; display: block; }
-    #send-bar { display: flex; gap: 8px; padding: 10px; background: #2b2d31; align-items: center; }
-    #send-bar input { max-width: none; flex: 1; }
-    .icon-btn { background: #383a40; padding: 10px 12px; font-size: 16px; border-radius: 8px; cursor: pointer; }
-    #voice-view { display: none; flex: 1; flex-direction: column; justify-content: space-between; padding: 20px; animation: popIn 0.25s ease; }
-    #voice-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
-    .user-card { background: #2b2d31; border: 2px solid #23a55a; border-radius: 14px; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: bold; animation: popIn 0.25s ease, pulseGlow 2.5s infinite; }
-    .voice-controls { display: flex; justify-content: center; gap: 12px; padding-bottom: 10px; }
-    .btn-red { background: #da373c; }
-    .btn-gray { background: #383a40; }
-    #settings-view { display: none; flex: 1; flex-direction: column; align-items: center; padding: 24px; gap: 14px; overflow-y: auto; animation: popIn 0.25s ease; }
-    .big-avatar { width: 88px; height: 88px; border-radius: 50%; background: #5865f2; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; overflow: hidden; border: 3px solid #5865f2; }
-    .big-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    label.upload-btn { background: #383a40; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; }
+    .msg-body { word-break: break-word; flex: 1; font-size: 14px; }
+    .msg-body strong { color: #949cf7; font-size: 13px; margin-right: 6px; }
+    .chat-img { max-width: 200px; max-height: 200px; border-radius: 8px; margin-top: 5px; display: block; }
+    #send-bar { display: flex; gap: 6px; padding: 8px; background: #2b2d31; }
+    #voice-view { display: none; flex: 1; flex-direction: column; justify-content: space-between; padding: 16px; }
+    #voice-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+    .user-card { background: #2b2d31; border: 2px solid #23a55a; border-radius: 12px; padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: bold; font-size: 13px; animation: popIn 0.2s ease; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; padding: 16px; z-index: 50; }
+    .modal-box { background: #2b2d31; padding: 20px; border-radius: 12px; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 10px; animation: popIn 0.2s ease; }
+    .btn-red { background: #da373c; } .btn-gray { background: #383a40; }
   </style>
 </head>
 <body>
   <div id="login-screen">
     <h2>Welcome to DumbfoundedMSG</h2>
-    <p style="color:#949ba4;font-size:14px;">Pick a nickname (you only need to do this once)</p>
-    <input id="username" placeholder="Your Nickname" />
+    <input id="username" placeholder="Pick Your Nickname" style="max-width:300px" />
     <button onclick="saveFirstLogin()">Start Chatting</button>
   </div>
   <div id="app">
-    <header>
-      <div class="brand"><strong>DumbfoundedMSG</strong><span class="online-pill" id="online-count">● 1 online</span></div>
-      <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('chat')">Text</button>
-        <button class="tab-btn" onclick="switchTab('voice')">Voice</button>
-        <button class="tab-btn" onclick="switchTab('settings')">Settings</button>
+    <div class="server-rail" id="server-rail"></div>
+    <div class="ch-sidebar">
+      <div class="srv-header"><span id="srv-title">Dumbfounded HQ</span><button class="btn-gray" style="padding:4px 7px;font-size:11px" onclick="copyInvite()">Invite</button></div>
+      <div class="ch-list" id="ch-list"></div>
+      <div class="user-bar">
+        <div style="display:flex;align-items:center;gap:6px;overflow:hidden"><div class="avatar" id="my-mini-av" style="width:28px;height:28px"></div><span id="my-mini-name" style="font-size:12px;font-weight:bold"></span></div>
+        <button class="btn-gray" style="padding:5px 8px;font-size:12px" onclick="openModal('settings-modal')">⚙️</button>
       </div>
-    </header>
-    <div id="chat-view">
-      <div class="channels">
-        <button class="ch-btn active" onclick="switchChannel('general', this)"># general</button>
-        <button class="ch-btn" onclick="switchChannel('gaming', this)"># gaming</button>
-        <button class="ch-btn" onclick="switchChannel('memes', this)"># memes</button>
+    </div>
+    <div class="main-area">
+      <div class="top-bar"><span id="active-ch-title"># general</span><button class="btn-gray" style="padding:4px 8px;font-size:12px" onclick="openModal('ch-modal')">+ Channel</button></div>
+      <div id="chat-view" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+        <div id="messages"></div>
+        <form id="send-bar" onsubmit="sendMessage(event)">
+          <label style="background:#383a40;padding:8px 10px;border-radius:8px;cursor:pointer">📷<input type="file" accept="image/*" style="display:none" onchange="sendImage(event)" /></label>
+          <input id="msg-input" placeholder="Message..." autocomplete="off" />
+          <button type="submit">Send</button>
+        </form>
       </div>
-      <div id="messages"></div>
-      <form id="send-bar" onsubmit="sendMessage(event)">
-        <label class="icon-btn" title="Send Photo">📷<input type="file" accept="image/*" style="display:none" onchange="sendImage(event)" /></label>
-        <input id="msg-input" placeholder="Message #general..." autocomplete="off" />
-        <button type="submit">Send</button>
-      </form>
-    </div>
-    <div id="voice-view">
-      <div id="voice-users"><p style="color:#949ba4">No one in voice yet. Tap Join Voice below!</p></div>
-      <div class="voice-controls" id="voice-controls"><button onclick="joinVoice()">Join Voice</button></div>
-    </div>
-    <div id="settings-view">
-      <h3>Profile Settings</h3>
-      <div class="big-avatar" id="settings-preview"></div>
-      <label class="upload-btn">Choose Profile Picture<input type="file" accept="image/*" style="display:none" onchange="handleAvatar(event)" /></label>
-      <input id="settings-name" placeholder="Change Nickname" />
-      <button onclick="saveSettings()">Save Changes</button>
-      <p id="save-status" style="color:#23a55a;font-size:14px;"></p>
+      <div id="voice-view">
+        <div id="voice-users"></div>
+        <div style="display:flex;justify-content:center;gap:10px" id="voice-controls"></div>
+      </div>
     </div>
   </div>
-  <div id="audio-pool" style="display:none"></div> 
-  <script>
-    const loadLib = (host, path) => new Promise(res => {
-      const s = document.createElement("script");
-      s.src = "https://" + host + path;
-      s.onload = res;
-      document.head.appendChild(s);
-    });
+  <div class="modal" id="srv-modal"><div class="modal-box">
+    <h3>Create or Join Server</h3>
+    <input id="new-srv-name" placeholder="New Server Name" />
+    <input id="new-srv-icon" placeholder="Server Emoji (e.g. 🎮)" maxlength="2" />
+    <button onclick="createServer()">Create Server</button>
+    <hr style="border-color:#3f4147" />
+    <input id="join-srv-code" placeholder="Paste Friend's Server Code" />
+    <button class="btn-gray" onclick="joinServerByCode()">Join Server</button>
+    <button class="btn-red" onclick="closeModals()">Close</button>
+  </div></div>
+  <div class="modal" id="ch-modal"><div class="modal-box">
+    <h3>Create Channel</h3>
+    <input id="new-ch-name" placeholder="Channel Name (e.g. clips)" />
+    <select id="new-ch-type"><option value="text"># Text Channel</option><option value="voice">🔊 Voice Channel</option></select>
+    <button onclick="createChannel()">Create</button>
+    <button class="btn-red" onclick="closeModals()">Cancel</button>
+  </div></div>
+  <div class="modal" id="settings-modal"><div class="modal-box">
+    <h3>Customize Profile & Theme</h3>
+    <input id="set-name" placeholder="Change Nickname" />
+    <label style="background:#383a40;padding:9px;border-radius:8px;text-align:center;cursor:pointer;font-size:13px;font-weight:bold">Upload Profile Picture<input type="file" accept="image/*" style="display:none" onchange="handleAvatar(event)" /></label>
+    <label style="font-size:12px;color:#949ba4">App Background Color or Wallpaper:</label>
+    <div style="display:flex;gap:8px">
+      <input type="color" id="set-bg-color" value="#313338" style="height:40px;padding:2px" onchange="setBgColor(this.value)" />
+      <label style="background:#383a40;padding:9px;border-radius:8px;text-align:center;cursor:pointer;font-size:13px;font-weight:bold;flex:1">Upload Wallpaper<input type="file" accept="image/*" style="display:none" onchange="handleWallpaper(event)" /></label>
+    </div>
+    <button onclick="saveSettings()">Save Settings</button>
+    <button class="btn-gray" onclick="resetWallpaper()">Reset Default Theme</button>
+    <button class="btn-red" onclick="closeModals()">Close</button>
+  </div></div>
+  <div id="audio-pool" style="display:none"></div>
+    <script>
+    const loadLib = (h, p) => new Promise(r => { const s = document.createElement("script"); s.src = "https://" + h + p; s.onload = r; document.head.appendChild(s); });
     let currentUser = localStorage.getItem("df_name") || "";
     let currentAvatar = localStorage.getItem("df_avatar") || "";
-    let currentChannel = "general";
+    let myServers = JSON.parse(localStorage.getItem("df_servers") || '["main"]');
+    let activeSrv = "main", activeCh = { name: "general", type: "text" };
     let myPeer = null, myStream = null, roomChannel = null, muted = false;
 
-    Promise.all([
-      loadLib("cdn.jsdelivr.net", "/npm/@supabase/supabase-js@2"),
-      loadLib("unpkg.com", "/peerjs@1.5.4/dist/peerjs.min.js")
-    ]).then(() => {
+    function applyTheme() {
+      const wp = localStorage.getItem("df_wp"), bg = localStorage.getItem("df_bg");
+      document.body.style.backgroundImage = wp ? `url(${wp})` : "none";
+      if (bg) document.documentElement.style.setProperty("--bg-main", bg);
+    }
+    applyTheme();
+
+    Promise.all([loadLib("cdn.jsdelivr.net", "/npm/@supabase/supabase-js@2"), loadLib("unpkg.com", "/peerjs@1.5.4/dist/peerjs.min.js")]).then(() => {
       window.db = supabase.createClient("https://" + "squeuqkrpsyxanjlxjef.supabase.co", "sb_publishable_fK90JtdND-TThfYKxALQFg_JNW3rmVo");
-      if (currentUser) startApp();
-      else document.getElementById("login-screen").style.display = "flex";
+      if (currentUser) startApp(); else document.getElementById("login-screen").style.display = "flex";
     });
 
-    function playPop() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = "sine"; o.frequency.value = 540;
-        g.gain.setValueAtTime(0.06, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(); o.stop(ctx.currentTime + 0.09);
-      } catch (e) {}
-    }
-
     function saveFirstLogin() {
-      const name = document.getElementById("username").value.trim();
-      if (!name) return alert("Enter a nickname!");
-      currentUser = name;
-      localStorage.setItem("df_name", currentUser);
-      document.getElementById("login-screen").style.display = "none";
-      startApp();
+      const n = document.getElementById("username").value.trim();
+      if (!n) return alert("Enter a nickname!");
+      currentUser = n; localStorage.setItem("df_name", n);
+      document.getElementById("login-screen").style.display = "none"; startApp();
     }
 
-    function startApp() {
+    async function startApp() {
       document.getElementById("app").style.display = "flex";
-      refreshSettingsPreview();
-      loadMessages();
+      updateProfileUI(); await loadServers(); await selectServer(myServers[0] || "main");
       window.db.channel("chat").on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => {
-        if ((p.new.channel || "general") === currentChannel) {
-          addMsg(p.new);
-          if (p.new.username !== currentUser) playPop();
-        }
+        if ((p.new.server_id || "main") === activeSrv && p.new.channel === activeCh.name) addMsg(p.new);
       }).subscribe();
-      const online = window.db.channel("online-users");
-      online.on("presence", { event: "sync" }, () => {
-        const count = Object.keys(online.presenceState()).length || 1;
-        document.getElementById("online-count").textContent = `● ${count} online`;
-      });
-      online.subscribe(async s => { if (s === "SUBSCRIBED") await online.track({ user: currentUser }); });
     }
 
-    function renderAvatarHTML(name, avatar) {
-      return avatar ? `<img src="${avatar}" />` : (name ? name[0].toUpperCase() : "?");
+    function avHTML(n, a) { return a ? `<img src="${a}" />` : (n ? n[0].toUpperCase() : "?"); }
+    function updateProfileUI() {
+      document.getElementById("my-mini-name").textContent = currentUser;
+      document.getElementById("my-mini-av").innerHTML = avHTML(currentUser, currentAvatar);
+      document.getElementById("set-name").value = currentUser;
+    }
+
+    async function loadServers() {
+      const { data } = await window.db.from("servers").select("*").in("id", myServers);
+      const rail = document.getElementById("server-rail"); rail.innerHTML = "";
+      (data || []).forEach(s => {
+        const d = document.createElement("div"); d.className = "srv-icon" + (s.id === activeSrv ? " active" : "");
+        d.textContent = s.icon || s.name[0]; d.title = s.name; d.onclick = () => selectServer(s.id);
+        rail.appendChild(d);
+      });
+      const add = document.createElement("div"); add.className = "srv-icon srv-add"; add.textContent = "+";
+      add.onclick = () => openModal("srv-modal"); rail.appendChild(add);
+    }
+
+    async function selectServer(id) {
+      activeSrv = id; loadServers();
+      const { data: srv } = await window.db.from("servers").select("*").eq("id", id).single();
+      if (srv) document.getElementById("srv-title").textContent = srv.name;
+      const { data: chs } = await window.db.from("channels").select("*").eq("server_id", id);
+      const list = document.getElementById("ch-list"); list.innerHTML = '<div class="ch-sec">TEXT CHANNELS</div>';
+      (chs || []).filter(c => c.type === "text").forEach(c => {
+        const el = document.createElement("div"); el.className = "ch-item"; el.textContent = "# " + c.name;
+        el.onclick = () => openChannel(c); list.appendChild(el);
+      });
+      list.innerHTML += '<div class="ch-sec">VOICE CHANNELS</div>';
+      (chs || []).filter(c => c.type === "voice").forEach(c => {
+        const el = document.createElement("div"); el.className = "ch-item"; el.textContent = "🔊 " + c.name;
+        el.onclick = () => openChannel(c); list.appendChild(el);
+      });
+      if (chs && chs.length) openChannel(chs[0]);
+    }
+          function openChannel(ch) {
+      activeCh = ch;
+      document.getElementById("active-ch-title").textContent = (ch.type === "voice" ? "🔊 " : "# ") + ch.name;
+      document.getElementById("chat-view").style.display = ch.type === "text" ? "flex" : "none";
+      document.getElementById("voice-view").style.display = ch.type === "voice" ? "flex" : "none";
+      if (ch.type === "text") loadMessages();
+      else {
+        document.getElementById("voice-users").innerHTML = `<p style="color:#949ba4">Voice Channel: ${ch.name}</p>`;
+        document.getElementById("voice-controls").innerHTML = `<button onclick="joinVoice()">Join ${ch.name}</button>`;
+      }
     }
 
     async function loadMessages() {
-      const { data, error } = await window.db.from("messages").select("*").eq("channel", currentChannel).order("id", { ascending: true }).limit(50);
-      if (error) return alert("Database error: " + error.message);
-      document.getElementById("messages").innerHTML = "";
-      if (data) data.forEach(addMsg);
+      const { data } = await window.db.from("messages").select("*").eq("server_id", activeSrv).eq("channel", activeCh.name).order("id", { ascending: true }).limit(50);
+      document.getElementById("messages").innerHTML = ""; (data || []).forEach(addMsg);
     }
 
     function addMsg(m) {
-      const div = document.createElement("div");
-      div.className = "msg";
-      const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
-      const bodyHTML = m.content.startsWith("data:image/") ? `<img class="chat-img" src="${m.content}" />` : m.content.replace(/</g, "&lt;");
-      div.innerHTML = `<div class="avatar">${renderAvatarHTML(m.username, m.avatar)}</div><div class="msg-body"><div class="msg-header"><strong>${m.username}</strong><span class="msg-time">${time}</span></div>${bodyHTML}</div>`;
-      const box = document.getElementById("messages");
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+      const div = document.createElement("div"); div.className = "msg";
+      const body = m.content.startsWith("data:image/") ? `<img class="chat-img" src="${m.content}" />` : m.content.replace(/</g, "&lt;");
+      div.innerHTML = `<div class="avatar">${avHTML(m.username, m.avatar)}</div><div class="msg-body"><strong>${m.username}</strong><div>${body}</div></div>`;
+      const box = document.getElementById("messages"); box.appendChild(div); box.scrollTop = box.scrollHeight;
     }
 
     async function sendMessage(e) {
-      e.preventDefault();
-      const input = document.getElementById("msg-input");
-      if (!input.value.trim()) return;
-      const { error } = await window.db.from("messages").insert([{ username: currentUser, content: input.value.trim(), avatar: currentAvatar, channel: currentChannel }]);
-      if (error) return alert("Send failed: " + error.message);
-      input.value = "";
+      e.preventDefault(); const inp = document.getElementById("msg-input");
+      if (!inp.value.trim()) return;
+      await window.db.from("messages").insert([{ username: currentUser, content: inp.value.trim(), avatar: currentAvatar, channel: activeCh.name, server_id: activeSrv }]);
+      inp.value = "";
     }
 
     function sendImage(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = async () => {
-          const canvas = document.createElement("canvas");
-          const scale = Math.min(1, 480 / Math.max(img.width, img.height));
-          canvas.width = img.width * scale; canvas.height = img.height * scale;
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
-          await window.db.from("messages").insert([{ username: currentUser, content: dataUrl, avatar: currentAvatar, channel: currentChannel }]);
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = async () => {
+        const c = document.createElement("canvas"), s = Math.min(1, 450 / Math.max(img.width, img.height));
+        c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        await window.db.from("messages").insert([{ username: currentUser, content: c.toDataURL("image/jpeg", 0.7), avatar: currentAvatar, channel: activeCh.name, server_id: activeSrv }]);
+      }; img.src = ev.target.result; }; r.readAsDataURL(f);
     }
 
-    function switchChannel(ch, btn) {
-      currentChannel = ch;
-      document.querySelectorAll(".ch-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById("msg-input").placeholder = `Message #${ch}...`;
-      loadMessages();
+    async function createServer() {
+      const name = document.getElementById("new-srv-name").value.trim(), icon = document.getElementById("new-srv-icon").value.trim() || name[0];
+      if (!name) return; const id = "srv-" + Math.random().toString(36).slice(2, 8);
+      await window.db.from("servers").insert([{ id, name, icon }]);
+      await window.db.from("channels").insert([{ server_id: id, name: "general", type: "text" }, { server_id: id, name: "Voice Chat", type: "voice" }]);
+      myServers.push(id); localStorage.setItem("df_servers", JSON.stringify(myServers));
+      closeModals(); selectServer(id);
     }
 
-    function switchTab(tab) {
-      document.getElementById("chat-view").style.display = tab === "chat" ? "flex" : "none";
-      document.getElementById("voice-view").style.display = tab === "voice" ? "flex" : "none";
-      document.getElementById("settings-view").style.display = tab === "settings" ? "flex" : "none";
-      document.querySelectorAll(".tab-btn").forEach((b, i) => b.classList.toggle("active", (tab === "chat" && i === 0) || (tab === "voice" && i === 1) || (tab === "settings" && i === 2)));
+    async function joinServerByCode() {
+      const id = document.getElementById("join-srv-code").value.trim();
+      const { data } = await window.db.from("servers").select("*").eq("id", id).single();
+      if (!data) return alert("Server code not found!");
+      if (!myServers.includes(id)) { myServers.push(id); localStorage.setItem("df_servers", JSON.stringify(myServers)); }
+      closeModals(); selectServer(id);
+    }
+
+    function copyInvite() { prompt("Share this Server Invite Code with friends:", activeSrv); }
+
+    async function createChannel() {
+      const name = document.getElementById("new-ch-name").value.trim(), type = document.getElementById("new-ch-type").value;
+      if (!name) return;
+      await window.db.from("channels").insert([{ server_id: activeSrv, name, type }]);
+      closeModals(); selectServer(activeSrv);
     }
 
     function handleAvatar(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          canvas.width = 96; canvas.height = 96;
-          canvas.getContext("2d").drawImage(img, 0, 0, 96, 96);
-          currentAvatar = canvas.toDataURL("image/jpeg", 0.7);
-          refreshSettingsPreview();
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = () => {
+        const c = document.createElement("canvas"); c.width = 96; c.height = 96; c.getContext("2d").drawImage(img, 0, 0, 96, 96);
+        currentAvatar = c.toDataURL("image/jpeg", 0.7);
+      }; img.src = ev.target.result; }; r.readAsDataURL(f);
     }
 
-    function refreshSettingsPreview() {
-      document.getElementById("settings-name").value = currentUser;
-      document.getElementById("settings-preview").innerHTML = renderAvatarHTML(currentUser, currentAvatar);
+    function handleWallpaper(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = () => {
+        const c = document.createElement("canvas"), s = Math.min(1, 900 / Math.max(img.width, img.height));
+        c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        localStorage.setItem("df_wp", c.toDataURL("image/jpeg", 0.75)); applyTheme();
+      }; img.src = ev.target.result; }; r.readAsDataURL(f);
     }
 
+    function setBgColor(hex) { localStorage.removeItem("df_wp"); localStorage.setItem("df_bg", hex); applyTheme(); }
+    function resetWallpaper() { localStorage.removeItem("df_wp"); localStorage.setItem("df_bg", "#313338"); applyTheme(); }
     function saveSettings() {
-      const newName = document.getElementById("settings-name").value.trim();
-      if (!newName) return alert("Nickname cannot be empty!");
-      currentUser = newName;
-      localStorage.setItem("df_name", currentUser);
-      localStorage.setItem("df_avatar", currentAvatar);
-      refreshSettingsPreview();
-      document.getElementById("save-status").textContent = "Saved!";
-      setTimeout(() => document.getElementById("save-status").textContent = "", 2000);
+      const n = document.getElementById("set-name").value.trim(); if (n) currentUser = n;
+      localStorage.setItem("df_name", currentUser); localStorage.setItem("df_avatar", currentAvatar);
+      updateProfileUI(); closeModals();
     }
 
     async function joinVoice() {
-      try { myStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-      catch (e) { return alert("Please allow microphone access!"); }
+      leaveVoice(true);
+      try { myStream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return alert("Allow mic access!"); }
       myPeer = new Peer();
       myPeer.on("call", call => { call.answer(myStream); call.on("stream", s => playAudio(call.peer, s)); });
       myPeer.on("open", id => {
-        roomChannel = window.db.channel("voice-room", { config: { presence: { key: id } } });
+        roomChannel = window.db.channel(`vc-${activeSrv}-${activeCh.name}`, { config: { presence: { key: id } } });
         roomChannel.on("presence", { event: "sync" }, () => {
-          const state = roomChannel.presenceState();
-          const box = document.getElementById("voice-users");
-          box.innerHTML = "";
-          Object.entries(state).forEach(([peerId, users]) => {
-            const u = users[0];
-            const card = document.createElement("div");
-            card.className = "user-card";
-            card.innerHTML = `<div class="avatar">${renderAvatarHTML(u.name, u.avatar)}</div><span>${u.name}</span>`;
-            box.appendChild(card);
-            if (peerId !== id && !document.getElementById("aud-" + peerId)) {
-              const call = myPeer.call(peerId, myStream);
-              if (call) call.on("stream", s => playAudio(peerId, s));
-            }
+          const box = document.getElementById("voice-users"); box.innerHTML = "";
+          Object.entries(roomChannel.presenceState()).forEach(([pid, users]) => {
+            const u = users[0], card = document.createElement("div"); card.className = "user-card";
+            card.innerHTML = `<div class="avatar">${avHTML(u.name, u.avatar)}</div><span>${u.name}</span>`; box.appendChild(card);
+            if (pid !== id && !document.getElementById("aud-" + pid)) { const c = myPeer.call(pid, myStream); if (c) c.on("stream", s => playAudio(pid, s)); }
           });
         });
-        roomChannel.subscribe(async status => { if (status === "SUBSCRIBED") await roomChannel.track({ name: currentUser, avatar: currentAvatar }); });
+        roomChannel.subscribe(async st => { if (st === "SUBSCRIBED") await roomChannel.track({ name: currentUser, avatar: currentAvatar }); });
       });
-      document.getElementById("voice-controls").innerHTML = `<button class="btn-gray" id="mute-btn" onclick="toggleMute()">Mute Mic</button><button class="btn-red" onclick="leaveVoice()">Leave Call</button>`;
+      document.getElementById("voice-controls").innerHTML = `<button class="btn-gray" id="mute-btn" onclick="toggleMute()">Mute</button><button class="btn-red" onclick="leaveVoice()">Disconnect</button>`;
     }
 
     function playAudio(id, stream) {
       if (document.getElementById("aud-" + id)) return;
-      const a = document.createElement("audio");
-      a.id = "aud-" + id; a.srcObject = stream; a.autoplay = true;
+      const a = document.createElement("audio"); a.id = "aud-" + id; a.srcObject = stream; a.autoplay = true;
       document.getElementById("audio-pool").appendChild(a);
     }
-
-    function toggleMute() {
-      muted = !muted;
-      myStream.getAudioTracks()[0].enabled = !muted;
-      document.getElementById("mute-btn").textContent = muted ? "Unmute Mic" : "Mute Mic";
-    }
-
-    function leaveVoice() {
-      if (roomChannel) roomChannel.unsubscribe();
-      if (myPeer) myPeer.destroy();
-      if (myStream) myStream.getTracks().forEach(t => t.stop());
+    function toggleMute() { muted = !muted; myStream.getAudioTracks()[0].enabled = !muted; document.getElementById("mute-btn").textContent = muted ? "Unmute" : "Mute"; }
+    function leaveVoice(silent) {
+      if (roomChannel) roomChannel.unsubscribe(); if (myPeer) myPeer.destroy(); if (myStream) myStream.getTracks().forEach(t => t.stop());
       document.getElementById("audio-pool").innerHTML = "";
-      document.getElementById("voice-users").innerHTML = '<p style="color:#949ba4">No one in voice yet. Tap Join Voice below!</p>';
-      document.getElementById("voice-controls").innerHTML = '<button onclick="joinVoice()">Join Voice</button>';
+      if (!silent && activeCh.type === "voice") {
+        document.getElementById("voice-users").innerHTML = `<p style="color:#949ba4">Voice Channel: ${activeCh.name}</p>`;
+        document.getElementById("voice-controls").innerHTML = `<button onclick="joinVoice()">Join ${activeCh.name}</button>`;
+      }
     }
+    function openModal(id) { document.getElementById(id).style.display = "flex"; }
+    function closeModals() { document.querySelectorAll(".modal").forEach(m => m.style.display = "none"); }
   </script>
 </body>
 </html>
