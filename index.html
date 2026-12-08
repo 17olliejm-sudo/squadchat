@@ -24,7 +24,7 @@
     .srv-pill.add-btn { background: #2b2d31; color: #23a55a; font-size: 24px; }
     .srv-pill.add-btn:hover { background: #23a55a; color: #fff; }
     .rail-sep { width: 32px; height: 2px; background: #35363c; border-radius: 2px; }
-        .sidebar { width: 220px; background: #2b2d31; display: flex; flex-direction: column; flex-shrink: 0; border-right: 1px solid #1f2023; }
+        .sidebar { width: 224px; background: #2b2d31; display: flex; flex-direction: column; flex-shrink: 0; border-right: 1px solid #1f2023; }
     .srv-header { padding: 14px 16px; font-weight: 700; font-size: 15px; border-bottom: 1px solid #1f2023; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .invite-tag { background: #1e1f22; color: #949ba4; font-size: 11px; padding: 4px 8px; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
     .ch-list { flex: 1; padding: 10px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
@@ -34,8 +34,8 @@
     .ch-item.active { background: #404249; color: #fff; }
     #rtc-dock { display: none; background: #232428; padding: 8px 10px; border-top: 1px solid #1e1f22; flex-direction: column; gap: 6px; }
     .rtc-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #23a55a; font-weight: 700; }
-    .rtc-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-    .rtc-btns button { background: #2b2d31; padding: 7px 0; font-size: 13px; border-radius: 6px; }
+    .rtc-btns { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .rtc-btns button { background: #2b2d31; padding: 7px 0; font-size: 12px; border-radius: 6px; }
     .rtc-btns button.on { background: #da373c; }
     .user-dock { background: #232428; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #1e1f22; }
     .user-mini { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; overflow: hidden; }
@@ -51,10 +51,11 @@
     .msg-body p { color: #dbdee1; font-size: 14px; margin-top: 2px; word-break: break-word; line-height: 1.35; }
     #send-bar { padding: 10px 14px; display: flex; gap: 8px; background: #313338; }
     #voice-stage { display: none; flex: 1; flex-direction: column; padding: 16px; gap: 14px; overflow-y: auto; background: #1e1f22; }
-    .v-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; flex: 1; align-content: center; }
-    .v-tile { background: #2b2d31; border-radius: 14px; padding: 20px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 3px solid transparent; min-height: 145px; }
+    .v-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; flex: 1; align-content: center; }
+    .v-tile { background: #2b2d31; border-radius: 14px; padding: 18px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 3px solid transparent; min-height: 155px; overflow: hidden; }
     .v-tile.speaking { border-color: #23a55a; box-shadow: 0 0 14px rgba(35,165,90,0.4); }
     .v-tile .avatar { width: 64px; height: 64px; font-size: 24px; }
+    .v-tile video { width: 100%; max-height: 180px; border-radius: 8px; background: #000; object-fit: cover; }
     .badges { display: flex; gap: 4px; font-size: 11px; }
     .badge { background: #da373c; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; padding: 16px; z-index: 100; }
@@ -92,6 +93,8 @@
         <div class="rtc-btns">
           <button id="btn-mute" onclick="toggleMute()" title="Mute">🎙️</button>
           <button id="btn-deaf" onclick="toggleDeafen()" title="Deafen">🎧</button>
+          <button id="btn-cam" onclick="toggleCamera()" title="Camera">📷</button>
+          <button id="btn-scr" onclick="toggleScreen()" title="Screen Share">🖥️</button>
           <button class="on" onclick="leaveVoice()" title="Disconnect">📞</button>
         </div>
       </div>
@@ -117,7 +120,7 @@
     </main>
   </div>
   <div id="audio-pool" style="display:none"></div>
-  <div class="modal" id="hub-modal" onclick="if(event.target===this)closeModals()">
+    <div class="modal" id="hub-modal" onclick="if(event.target===this)closeModals()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;"><h3>Servers Hub</h3><button style="background:#383a40;padding:4px 10px;" onclick="closeModals()">✕</button></div>
       <div class="hub-tabs">
@@ -154,7 +157,7 @@
     let me = { name: localStorage.getItem("df_name") || "", avatar: localStorage.getItem("df_avatar") || "" };
     let joinedServers = JSON.parse(localStorage.getItem("df_servers") || '[{"id":"home","name":"Squad Home","code":"HOME27"}]');
     let curSrv = joinedServers[0], curCh = "general", curChType = "text";
-    let myPeer = null, myStream = null, rtcChan = null, muted = false, deafened = false, msgSub = null;
+    let myPeer = null, myStream = null, videoStream = null, activeCalls = {}, rtcChan = null, muted = false, deafened = false, msgSub = null;
 
     Promise.all([
       loadLib("cdn.jsdelivr.net", "/npm/@supabase/supabase-js@2"),
@@ -192,7 +195,7 @@
       const list = (data && data.length) ? data : [{ name: "general", type: "text" }, { name: "gaming", type: "text" }, { name: "Lounge Voice", type: "voice" }];
       document.getElementById("ch-list").innerHTML =
         `<div class="ch-cat"><span>Channels</span><span style="cursor:pointer;font-size:15px;" onclick="promptNewChannel()">+</span></div>` +
-        list.map(c => `<div class="ch-item ${c.name===curCh?'active':''}" onclick="openChannel('${c.name}','${c.type}')">${c.type==='voice'?'🔊':'#'} ${c.name}</div>`).join("");
+        list.map(c => `<div class="ch-item" data-ch="${c.name}" onclick="openChannel('${c.name}','${c.type}')">${c.type==='voice'?'🔊':'#'} ${c.name}</div>`).join("");
       openChannel(list[0].name, list[0].type);
     }
     async function promptNewChannel() {
@@ -210,12 +213,13 @@
       document.getElementById("send-bar").style.display = type === "text" ? "flex" : "none";
       document.getElementById("voice-stage").style.display = type === "voice" ? "flex" : "none";
       document.getElementById("join-call-top").style.display = (type === "voice" && !myPeer) ? "inline-block" : "none";
-      document.querySelectorAll(".ch-item").forEach(el => el.classList.toggle("active", el.textContent.trim().endsWith(name)));
+      document.querySelectorAll(".ch-item").forEach(el => el.classList.toggle("active", el.dataset.ch === name));
       if (type === "text") loadMessages();
     }
     async function loadMessages() {
       if (msgSub) msgSub.unsubscribe();
-      const { data } = await window.db.from("messages").select("*").eq("server_id", curSrv.id).eq("channel", curCh).order("id", { ascending: true }).limit(60);
+      const { data, error } = await window.db.from("messages").select("*").eq("server_id", curSrv.id).eq("channel", curCh).order("id", { ascending: true }).limit(60);
+      if (error) return alert("Message load error: " + error.message);
       const box = document.getElementById("messages"); box.innerHTML = "";
       if (data) data.forEach(appendMsg);
       msgSub = window.db.channel("m_" + curSrv.id + "_" + curCh)
@@ -249,7 +253,11 @@
       document.getElementById("rtc-dock").style.display = "flex";
       document.getElementById("rtc-ch-name").textContent = curCh;
       myPeer = new Peer({ config: { iceServers: [{ urls: "stun:https://google.com" }, { urls: "stun:https://twilio.com" }] } });
-      myPeer.on("call", call => { call.answer(myStream); call.on("stream", s => attachStream(call.peer, s)); });
+      myPeer.on("call", call => {
+        activeCalls[call.peer] = call;
+        call.answer(myStream);
+        call.on("stream", s => attachStream(call.peer, s));
+      });
       myPeer.on("open", id => {
         const roomKey = "rtc_" + curSrv.id + "_" + curCh;
         rtcChan = window.db.channel(roomKey, { config: { presence: { key: id } } });
@@ -268,9 +276,9 @@
             tile.className = "v-tile"; tile.id = "tile-" + pid;
             tile.innerHTML = `<div class="avatar">${avHTML(u.name, u.avatar)}</div><strong>${u.name}</strong><div class="badges">${u.muted?'<span class="badge">MUTED</span>':''}${u.deafened?'<span class="badge">DEAFENED</span>':''}</div>`;
             grid.appendChild(tile);
-            if (pid !== id && !document.getElementById("aud-" + pid)) {
+            if (pid !== id && !activeCalls[pid]) {
               const call = myPeer.call(pid, myStream);
-              if (call) call.on("stream", s => attachStream(pid, s));
+              if (call) { activeCalls[pid] = call; call.on("stream", s => attachStream(pid, s)); }
             }
           });
         });
@@ -284,11 +292,20 @@
       });
     }
           function attachStream(pid, stream) {
-      if (document.getElementById("aud-" + pid)) return;
-      const a = document.createElement("audio");
-      a.id = "aud-" + pid; a.srcObject = stream; a.autoplay = true; a.muted = deafened;
-      document.getElementById("audio-pool").appendChild(a);
-      monitorSpeaking(pid, stream);
+      if (stream.getVideoTracks().length) {
+        const tile = document.getElementById("tile-" + pid);
+        if (tile && !tile.querySelector("video")) {
+          const v = document.createElement("video");
+          v.srcObject = stream; v.autoplay = true; v.playsInline = true; v.muted = true;
+          tile.prepend(v);
+        }
+      }
+      if (!document.getElementById("aud-" + pid)) {
+        const a = document.createElement("audio");
+        a.id = "aud-" + pid; a.srcObject = stream; a.autoplay = true; a.muted = deafened;
+        document.getElementById("audio-pool").appendChild(a);
+        monitorSpeaking(pid, stream);
+      }
     }
     function monitorSpeaking(pid, stream) {
       try {
@@ -321,7 +338,38 @@
       document.getElementById("btn-deaf").classList.toggle("on", deafened);
       if (rtcChan) rtcChan.track({ uid, name: me.name, avatar: me.avatar, muted, deafened });
     }
+    async function toggleCamera() {
+      if (videoStream) { stopVideo(); return; }
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        document.getElementById("btn-cam").classList.add("on");
+        broadcastVideoTrack(videoStream.getVideoTracks()[0]);
+      } catch (e) { alert("Camera permission denied or unavailable."); }
+    }
+    async function toggleScreen() {
+      if (videoStream) { stopVideo(); return; }
+      try {
+        videoStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        document.getElementById("btn-scr").classList.add("on");
+        broadcastVideoTrack(videoStream.getVideoTracks()[0]);
+      } catch (e) { alert("Screen share is not supported on this browser/device."); }
+    }
+    function broadcastVideoTrack(track) {
+      const combined = new MediaStream([...myStream.getAudioTracks(), track]);
+      Object.keys(activeCalls).forEach(pid => {
+        const call = myPeer.call(pid, combined);
+        if (call) call.on("stream", s => attachStream(pid, s));
+      });
+      track.onended = stopVideo;
+    }
+    function stopVideo() {
+      if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+      document.getElementById("btn-cam").classList.remove("on");
+      document.getElementById("btn-scr").classList.remove("on");
+    }
     function leaveVoice() {
+      stopVideo();
+      Object.values(activeCalls).forEach(c => c.close()); activeCalls = {};
       if (rtcChan) { rtcChan.unsubscribe(); rtcChan = null; }
       if (myPeer) { myPeer.destroy(); myPeer = null; }
       if (myStream) { myStream.getTracks().forEach(t => t.stop()); myStream = null; }
@@ -330,7 +378,7 @@
       document.getElementById("rtc-dock").style.display = "none";
       if (curChType === "voice") document.getElementById("join-call-top").style.display = "inline-block";
     }
-    async function openHub() {
+          async function openHub() {
       openModal("hub-modal");
       const { data } = await window.db.from("servers").select("*").eq("is_public", true).limit(20);
       document.getElementById("hub-explore").innerHTML = (data && data.length)
