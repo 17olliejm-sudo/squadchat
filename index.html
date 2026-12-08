@@ -11,32 +11,43 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
     body { background: #313338; color: #f2f3f5; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    #login-screen { display: none; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 20px; gap: 14px; text-align: center; }
-    input, button { padding: 12px; border-radius: 8px; border: none; font-size: 16px; }
-    input { background: #1e1f22; color: white; width: 100%; max-width: 320px; }
-    button { background: #5865f2; color: white; font-weight: bold; cursor: pointer; }
+    @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(35, 165, 90, 0.4); } 50% { box-shadow: 0 0 14px 4px rgba(35, 165, 90, 0.25); } }
+    button { background: #5865f2; color: white; font-weight: bold; cursor: pointer; border: none; border-radius: 8px; padding: 10px 14px; font-size: 15px; transition: transform 0.12s ease, background 0.15s ease; }
+    button:active { transform: scale(0.94); }
+    input { background: #1e1f22; color: white; border: none; border-radius: 8px; padding: 12px; font-size: 16px; width: 100%; max-width: 320px; }
+    #login-screen { display: none; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 20px; gap: 14px; text-align: center; animation: popIn 0.35s ease; }
     #app { display: none; flex-direction: column; height: 100%; }
-    header { background: #2b2d31; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e1f22; }
+    header { background: #2b2d31; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e1f22; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .online-pill { background: #1e1f22; color: #23a55a; font-size: 12px; padding: 3px 8px; border-radius: 12px; font-weight: bold; }
     .tabs { display: flex; gap: 6px; }
     .tab-btn { background: #383a40; padding: 6px 10px; font-size: 13px; }
     .tab-btn.active { background: #5865f2; }
+    .channels { display: flex; gap: 6px; padding: 8px 12px; background: #232428; border-bottom: 1px solid #1e1f22; overflow-x: auto; }
+    .ch-btn { background: transparent; color: #949ba4; padding: 5px 10px; font-size: 13px; border-radius: 6px; }
+    .ch-btn.active { background: #383a40; color: #f2f3f5; }
     #chat-view { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
-    #messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .msg { background: #2b2d31; padding: 10px 12px; border-radius: 10px; display: flex; gap: 10px; align-items: flex-start; max-width: 90%; }
+    #messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
+    .msg { background: #2b2d31; padding: 10px 12px; border-radius: 12px; display: flex; gap: 10px; align-items: flex-start; max-width: 90%; animation: popIn 0.22s ease; }
     .avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #5865f2; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; overflow: hidden; }
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .msg-body { word-break: break-word; }
-    .msg-body strong { color: #949cf7; display: block; font-size: 13px; margin-bottom: 3px; }
-    #send-bar { display: flex; gap: 8px; padding: 10px; background: #2b2d31; }
+    .msg-body { word-break: break-word; flex: 1; }
+    .msg-header { display: flex; align-items: baseline; gap: 6px; margin-bottom: 3px; }
+    .msg-header strong { color: #949cf7; font-size: 14px; }
+    .msg-time { color: #949ba4; font-size: 11px; }
+    .chat-img { max-width: 230px; max-height: 230px; border-radius: 8px; margin-top: 6px; display: block; }
+    #send-bar { display: flex; gap: 8px; padding: 10px; background: #2b2d31; align-items: center; }
     #send-bar input { max-width: none; flex: 1; }
-    #voice-view { display: none; flex-direction: column; justify-content: space-between; flex: 1; padding: 20px; }
+    .icon-btn { background: #383a40; padding: 10px 12px; font-size: 16px; border-radius: 8px; cursor: pointer; }
+    #voice-view { display: none; flex: 1; flex-direction: column; justify-content: space-between; padding: 20px; animation: popIn 0.25s ease; }
     #voice-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
-    .user-card { background: #2b2d31; border: 2px solid #23a55a; border-radius: 12px; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: bold; }
+    .user-card { background: #2b2d31; border: 2px solid #23a55a; border-radius: 14px; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: bold; animation: popIn 0.25s ease, pulseGlow 2.5s infinite; }
     .voice-controls { display: flex; justify-content: center; gap: 12px; padding-bottom: 10px; }
     .btn-red { background: #da373c; }
     .btn-gray { background: #383a40; }
-    #settings-view { display: none; flex: 1; flex-direction: column; align-items: center; padding: 24px; gap: 14px; overflow-y: auto; }
-    .big-avatar { width: 84px; height: 84px; border-radius: 50%; background: #5865f2; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; overflow: hidden; }
+    #settings-view { display: none; flex: 1; flex-direction: column; align-items: center; padding: 24px; gap: 14px; overflow-y: auto; animation: popIn 0.25s ease; }
+    .big-avatar { width: 88px; height: 88px; border-radius: 50%; background: #5865f2; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; overflow: hidden; border: 3px solid #5865f2; }
     .big-avatar img { width: 100%; height: 100%; object-fit: cover; }
     label.upload-btn { background: #383a40; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; }
   </style>
@@ -50,7 +61,7 @@
   </div>
   <div id="app">
     <header>
-      <strong>DumbfoundedMSG</strong>
+      <div class="brand"><strong>DumbfoundedMSG</strong><span class="online-pill" id="online-count">● 1 online</span></div>
       <div class="tabs">
         <button class="tab-btn active" onclick="switchTab('chat')">Text</button>
         <button class="tab-btn" onclick="switchTab('voice')">Voice</button>
@@ -58,25 +69,26 @@
       </div>
     </header>
     <div id="chat-view">
+      <div class="channels">
+        <button class="ch-btn active" onclick="switchChannel('general', this)"># general</button>
+        <button class="ch-btn" onclick="switchChannel('gaming', this)"># gaming</button>
+        <button class="ch-btn" onclick="switchChannel('memes', this)"># memes</button>
+      </div>
       <div id="messages"></div>
       <form id="send-bar" onsubmit="sendMessage(event)">
+        <label class="icon-btn" title="Send Photo">📷<input type="file" accept="image/*" style="display:none" onchange="sendImage(event)" /></label>
         <input id="msg-input" placeholder="Message #general..." autocomplete="off" />
         <button type="submit">Send</button>
       </form>
     </div>
     <div id="voice-view">
       <div id="voice-users"><p style="color:#949ba4">No one in voice yet. Tap Join Voice below!</p></div>
-      <div class="voice-controls" id="voice-controls">
-        <button onclick="joinVoice()">Join Voice</button>
-      </div>
+      <div class="voice-controls" id="voice-controls"><button onclick="joinVoice()">Join Voice</button></div>
     </div>
     <div id="settings-view">
       <h3>Profile Settings</h3>
       <div class="big-avatar" id="settings-preview"></div>
-      <label class="upload-btn">
-        Choose Profile Picture
-        <input type="file" accept="image/*" style="display:none" onchange="handleAvatar(event)" />
-      </label>
+      <label class="upload-btn">Choose Profile Picture<input type="file" accept="image/*" style="display:none" onchange="handleAvatar(event)" /></label>
       <input id="settings-name" placeholder="Change Nickname" />
       <button onclick="saveSettings()">Save Changes</button>
       <p id="save-status" style="color:#23a55a;font-size:14px;"></p>
@@ -92,6 +104,7 @@
     });
     let currentUser = localStorage.getItem("df_name") || "";
     let currentAvatar = localStorage.getItem("df_avatar") || "";
+    let currentChannel = "general";
     let myPeer = null, myStream = null, roomChannel = null, muted = false;
 
     Promise.all([
@@ -102,6 +115,18 @@
       if (currentUser) startApp();
       else document.getElementById("login-screen").style.display = "flex";
     });
+
+    function playPop() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = 540;
+        g.gain.setValueAtTime(0.06, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.09);
+      } catch (e) {}
+    }
 
     function saveFirstLogin() {
       const name = document.getElementById("username").value.trim();
@@ -116,7 +141,18 @@
       document.getElementById("app").style.display = "flex";
       refreshSettingsPreview();
       loadMessages();
-      window.db.channel("chat").on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => addMsg(p.new)).subscribe();
+      window.db.channel("chat").on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => {
+        if ((p.new.channel || "general") === currentChannel) {
+          addMsg(p.new);
+          if (p.new.username !== currentUser) playPop();
+        }
+      }).subscribe();
+      const online = window.db.channel("online-users");
+      online.on("presence", { event: "sync" }, () => {
+        const count = Object.keys(online.presenceState()).length || 1;
+        document.getElementById("online-count").textContent = `● ${count} online`;
+      });
+      online.subscribe(async s => { if (s === "SUBSCRIBED") await online.track({ user: currentUser }); });
     }
 
     function renderAvatarHTML(name, avatar) {
@@ -124,7 +160,7 @@
     }
 
     async function loadMessages() {
-      const { data, error } = await window.db.from("messages").select("*").order("id", { ascending: true }).limit(50);
+      const { data, error } = await window.db.from("messages").select("*").eq("channel", currentChannel).order("id", { ascending: true }).limit(50);
       if (error) return alert("Database error: " + error.message);
       document.getElementById("messages").innerHTML = "";
       if (data) data.forEach(addMsg);
@@ -133,7 +169,9 @@
     function addMsg(m) {
       const div = document.createElement("div");
       div.className = "msg";
-      div.innerHTML = `<div class="avatar">${renderAvatarHTML(m.username, m.avatar)}</div><div class="msg-body"><strong>${m.username}</strong>${m.content}</div>`;
+      const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
+      const bodyHTML = m.content.startsWith("data:image/") ? `<img class="chat-img" src="${m.content}" />` : m.content.replace(/</g, "&lt;");
+      div.innerHTML = `<div class="avatar">${renderAvatarHTML(m.username, m.avatar)}</div><div class="msg-body"><div class="msg-header"><strong>${m.username}</strong><span class="msg-time">${time}</span></div>${bodyHTML}</div>`;
       const box = document.getElementById("messages");
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
@@ -143,9 +181,36 @@
       e.preventDefault();
       const input = document.getElementById("msg-input");
       if (!input.value.trim()) return;
-      const { error } = await window.db.from("messages").insert([{ username: currentUser, content: input.value.trim(), avatar: currentAvatar, channel: "general" }]);
+      const { error } = await window.db.from("messages").insert([{ username: currentUser, content: input.value.trim(), avatar: currentAvatar, channel: currentChannel }]);
       if (error) return alert("Send failed: " + error.message);
       input.value = "";
+    }
+
+    function sendImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, 480 / Math.max(img.width, img.height));
+          canvas.width = img.width * scale; canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          await window.db.from("messages").insert([{ username: currentUser, content: dataUrl, avatar: currentAvatar, channel: currentChannel }]);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function switchChannel(ch, btn) {
+      currentChannel = ch;
+      document.querySelectorAll(".ch-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("msg-input").placeholder = `Message #${ch}...`;
+      loadMessages();
     }
 
     function switchTab(tab) {
@@ -241,4 +306,6 @@
   </script>
 </body>
 </html>
+
+
 
