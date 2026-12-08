@@ -129,7 +129,7 @@
         <button class="hub-tab" onclick="switchHub('explore', this)">Discover</button>
       </div>
       <div id="hub-create" style="display:flex;flex-direction:column;gap:10px;">
-        <input id="new-srv-name" placeholder="Server Name (e.g. Portsmouth Gaming)" />
+        <input id="new-srv-name" placeholder="Server Name (e.g. Portsmouth Squad)" />
         <label style="font-size:13px;color:#dbdee1;display:flex;align-items:center;gap:8px;"><input type="checkbox" id="new-srv-pub" style="width:auto;" /> List in Public Discover</label>
         <button onclick="createServer()">Create Server</button>
       </div>
@@ -146,17 +146,18 @@
       <div class="avatar" id="set-avatar-prev" style="width:76px;height:76px;font-size:28px;"></div>
       <label style="background:#383a40;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;">Upload New Avatar<input type="file" accept="image/*" style="display:none" onchange="pickAvatar(event)" /></label>
       <input id="set-name-inp" placeholder="Nickname" />
+      <p style="font-size:12px;color:#949ba4;">Your Friend ID: <strong id="my-uid-lbl"></strong></p>
       <button style="width:100%;" onclick="saveProfile()">Save Profile</button>
     </div>
   </div>
     <script>
     const loadLib = (h, p) => new Promise(r => { const s = document.createElement("script"); s.src = "https://" + h + p; s.onload = r; document.head.appendChild(s); });
-    const uid = localStorage.getItem("df_uid") || ("u_" + Math.random().toString(36).slice(2, 11));
+    const uid = localStorage.getItem("df_uid") || ("u_" + Math.random().toString(36).slice(2, 10));
     localStorage.setItem("df_uid", uid);
     const sessionTabId = Math.random().toString(36).slice(2, 9);
     let me = { name: localStorage.getItem("df_name") || "", avatar: localStorage.getItem("df_avatar") || "" };
-    let joinedServers = JSON.parse(localStorage.getItem("df_servers") || '[{"id":"home","name":"Squad Home","code":"HOME27"}]');
-    let curSrv = joinedServers[0], curCh = "general", curChType = "text";
+    let joinedServers = JSON.parse(localStorage.getItem("df_servers") || '[]');
+    let curSrv = { id: "home", name: "Home & DMs", code: uid }, curCh = "friends", curChType = "friends";
     let myPeer = null, myStream = null, videoStream = null, activeCalls = {}, rtcChan = null, muted = false, deafened = false, msgSub = null;
 
     Promise.all([
@@ -174,20 +175,80 @@
       document.getElementById("login-screen").style.display = "none";
       bootApp();
     }
-    function bootApp() { document.getElementById("app").style.display = "flex"; updateProfileUI(); renderRail(); selectServer(curSrv); }
+    async function bootApp() {
+      document.getElementById("app").style.display = "flex";
+      await window.db.from("users").upsert([{ uid, name: me.name, avatar: me.avatar }]);
+      updateProfileUI(); openHome();
+    }
     function avHTML(name, av) { return av ? `<img src="${av}" />` : (name ? name[0].toUpperCase() : "?"); }
     function updateProfileUI() {
       document.getElementById("dock-name").textContent = me.name;
       document.getElementById("dock-avatar").innerHTML = avHTML(me.name, me.avatar);
       document.getElementById("set-name-inp").value = me.name;
       document.getElementById("set-avatar-prev").innerHTML = avHTML(me.name, me.avatar);
+      document.getElementById("my-uid-lbl").textContent = uid;
     }
     function renderRail() {
       const rail = document.getElementById("server-rail");
-      rail.innerHTML = joinedServers.map(s => `<div class="srv-pill ${s.id===curSrv.id?'active':''}" onclick='selectServer(${JSON.stringify(s)})' title="${s.name}">${s.name.slice(0,2).toUpperCase()}</div>`).join("") +
-        `<div class="rail-sep"></div><div class="srv-pill add-btn" onclick="openHub()" title="Create or Join Server">+</div>`;
+      rail.innerHTML = `<div class="srv-pill ${curSrv.id==='home'?'active':''}" onclick="openHome()" title="Home & DMs">🏠</div><div class="rail-sep"></div>` +
+        joinedServers.map(s => `<div class="srv-pill ${s.id===curSrv.id?'active':''}" onclick='selectServer(${JSON.stringify(s)})' title="${s.name}">${s.name.slice(0,2).toUpperCase()}</div>`).join("") +
+        `<div class="srv-pill add-btn" onclick="openHub()" title="Create or Join Server">+</div>`;
     }
-    async function selectServer(srv) {
+          async function openHome() {
+      curSrv = { id: "home", name: "Home & DMs", code: uid }; renderRail();
+      document.getElementById("srv-title").textContent = "Home & DMs";
+      document.getElementById("srv-code-btn").textContent = "My ID";
+      const { data: frs } = await window.db.from("friends").select("*").or(`sender_uid.eq.${uid},receiver_uid.eq.${uid}`);
+      const { data: allUsers } = await window.db.from("users").select("*");
+      const uMap = Object.fromEntries((allUsers || []).map(u => [u.uid, u]));
+      const accepted = (frs || []).filter(f => f.status === "accepted").map(f => f.sender_uid === uid ? f.receiver_uid : f.sender_uid);
+      const pending = (frs || []).filter(f => f.status === "pending" && f.receiver_uid === uid);
+
+      document.getElementById("ch-list").innerHTML =
+        `<div class="ch-item active" data-ch="friends" onclick="showFriendsView()">👥 Friends ${pending.length ? '('+pending.length+')' : ''}</div>` +
+        `<div class="ch-cat"><span>Direct Messages</span></div>` +
+        accepted.map(fid => {
+          const fu = uMap[fid] || { name: fid, avatar: "" };
+          const dmId = [uid, fid].sort().join("_");
+          return `<div class="ch-item" data-ch="${dmId}" onclick="openDM('${dmId}','${fu.name}')">💬 ${fu.name}</div>`;
+        }).join("");
+
+      document.getElementById("friend-reqs").innerHTML = pending.map(r => {
+        const su = uMap[r.sender_uid] || { name: r.sender_uid };
+        return `<div class="fr-row"><span>Friend request from <strong>${su.name}</strong></span><button onclick="acceptFriend(${r.id})">Accept</button></div>`;
+      }).join("");
+
+      document.getElementById("friend-list").innerHTML = accepted.length
+        ? accepted.map(fid => {
+            const fu = uMap[fid] || { name: fid, avatar: "" };
+            const dmId = [uid, fid].sort().join("_");
+            return `<div class="fr-row"><div style="display:flex;align-items:center;gap:10px;"><div class="avatar">${avHTML(fu.name, fu.avatar)}</div><strong>${fu.name}</strong></div><div style="display:flex;gap:6px;"><button onclick="openDM('${dmId}','${fu.name}')">Message</button><button style="background:#23a55a;" onclick="openDMCall('${dmId}','${fu.name}')">Call</button></div></div>`;
+          }).join("")
+        : `<p style="color:#949ba4;font-size:14px;">No friends added yet—enter their Nickname or ID above!</p>`;
+      showFriendsView();
+    }
+    function showFriendsView() {
+      curCh = "friends"; curChType = "friends";
+      document.getElementById("active-ch-title").textContent = "👥 Friends";
+      document.getElementById("friends-stage").style.display = "flex";
+      document.getElementById("messages").style.display = "none";
+      document.getElementById("send-bar").style.display = "none";
+      document.getElementById("voice-stage").style.display = "none";
+      document.getElementById("join-call-top").style.display = "none";
+    }
+    async function sendFriendReq() {
+      const q = document.getElementById("add-friend-inp").value.trim();
+      if (!q) return;
+      const { data } = await window.db.from("users").select("*").or(`uid.eq.${q},name.ilike.${q}`).limit(1);
+      if (!data || !data.length || data[0].uid === uid) return alert("User not found!");
+      await window.db.from("friends").insert([{ sender_uid: uid, receiver_uid: data[0].uid, status: "pending" }]);
+      document.getElementById("add-friend-inp").value = "";
+      alert("Friend request sent to " + data[0].name + "!");
+    }
+    async function acceptFriend(id) { await window.db.from("friends").update({ status: "accepted" }).eq("id", id); openHome(); }
+    function openDM(dmId, fname) { curSrv = { id: "dm", name: "Direct Messages", code: uid }; openChannel(dmId, "text", "@ " + fname); }
+    function openDMCall(dmId, fname) { curSrv = { id: "dm", name: "Direct Messages", code: uid }; openChannel(dmId, "voice", "📞 " + fname); joinVoice(); }
+          async function selectServer(srv) {
       curSrv = srv; renderRail();
       document.getElementById("srv-title").textContent = srv.name;
       document.getElementById("srv-code-btn").textContent = "Code: " + srv.code;
@@ -205,10 +266,11 @@
       await window.db.from("channels").insert([{ server_id: curSrv.id, name: name.trim(), type: isVoice ? "voice" : "text" }]);
       selectServer(curSrv);
     }
-          function openChannel(name, type) {
+    function openChannel(name, type, customTitle) {
       curCh = name; curChType = type;
       document.getElementById("sidebar").classList.remove("open");
-      document.getElementById("active-ch-title").textContent = (type === "voice" ? "🔊 " : "# ") + name;
+      document.getElementById("active-ch-title").textContent = customTitle || ((type === "voice" ? "🔊 " : "# ") + name);
+      document.getElementById("friends-stage").style.display = "none";
       document.getElementById("messages").style.display = type === "text" ? "flex" : "none";
       document.getElementById("send-bar").style.display = type === "text" ? "flex" : "none";
       document.getElementById("voice-stage").style.display = type === "voice" ? "flex" : "none";
@@ -241,7 +303,7 @@
       if (error) alert("Error: " + error.message);
       inp.value = "";
     }
-    async function joinVoice() {
+          async function joinVoice() {
       if (myPeer) leaveVoice();
       try {
         myStream = await navigator.mediaDevices.getUserMedia({
@@ -291,14 +353,11 @@
         });
       });
     }
-          function attachStream(pid, stream) {
+    function attachStream(pid, stream) {
       if (stream.getVideoTracks().length) {
-        const tile = document.getElementById("tile-" + pid);
-        if (tile && !tile.querySelector("video")) {
-          const v = document.createElement("video");
-          v.srcObject = stream; v.autoplay = true; v.playsInline = true; v.muted = true;
-          tile.prepend(v);
-        }
+        const pip = document.getElementById("pip-video");
+        document.getElementById("pip-el").srcObject = stream;
+        pip.style.display = "block";
       }
       if (!document.getElementById("aud-" + pid)) {
         const a = document.createElement("audio");
@@ -338,32 +397,27 @@
       document.getElementById("btn-deaf").classList.toggle("on", deafened);
       if (rtcChan) rtcChan.track({ uid, name: me.name, avatar: me.avatar, muted, deafened });
     }
-    async function toggleCamera() {
+          async function toggleCamera() {
       if (videoStream) { stopVideo(); return; }
-      try {
-        videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
-        document.getElementById("btn-cam").classList.add("on");
-        broadcastVideoTrack(videoStream.getVideoTracks()[0]);
-      } catch (e) { alert("Camera permission denied or unavailable."); }
+      try { videoStream = await navigator.mediaDevices.getUserMedia({ video: true }); document.getElementById("btn-cam").classList.add("on"); sendVideo(videoStream); }
+      catch (e) { alert("Camera permission denied."); }
     }
     async function toggleScreen() {
       if (videoStream) { stopVideo(); return; }
-      try {
-        videoStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-        document.getElementById("btn-scr").classList.add("on");
-        broadcastVideoTrack(videoStream.getVideoTracks()[0]);
-      } catch (e) { alert("Screen share is not supported on this browser/device."); }
+      try { videoStream = await navigator.mediaDevices.getDisplayMedia({ video: true }); document.getElementById("btn-scr").classList.add("on"); sendVideo(videoStream); }
+      catch (e) { alert("Screen share unavailable on this device."); }
     }
-    function broadcastVideoTrack(track) {
-      const combined = new MediaStream([...myStream.getAudioTracks(), track]);
-      Object.keys(activeCalls).forEach(pid => {
-        const call = myPeer.call(pid, combined);
-        if (call) call.on("stream", s => attachStream(pid, s));
-      });
+    function sendVideo(stream) {
+      const track = stream.getVideoTracks()[0];
+      const pip = document.getElementById("pip-video");
+      document.getElementById("pip-el").srcObject = stream; pip.style.display = "block";
+      const mixed = new MediaStream([...myStream.getAudioTracks(), track]);
+      Object.keys(activeCalls).forEach(pid => { const c = myPeer.call(pid, mixed); if (c) c.on("stream", s => attachStream(pid, s)); });
       track.onended = stopVideo;
     }
     function stopVideo() {
       if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+      document.getElementById("pip-video").style.display = "none";
       document.getElementById("btn-cam").classList.remove("on");
       document.getElementById("btn-scr").classList.remove("on");
     }
@@ -378,7 +432,15 @@
       document.getElementById("rtc-dock").style.display = "none";
       if (curChType === "voice") document.getElementById("join-call-top").style.display = "inline-block";
     }
-          async function openHub() {
+    /* Draggable Video Window */
+    (() => {
+      const el = document.getElementById("pip-video"); let ox = 0, oy = 0, drag = false;
+      el.onpointerdown = e => { drag = true; ox = e.clientX - el.offsetLeft; oy = e.clientY - el.offsetTop; el.setPointerCapture(e.pointerId); };
+      el.onpointermove = e => { if (!drag) return; el.style.left = (e.clientX - ox) + "px"; el.style.top = (e.clientY - oy) + "px"; el.style.right = "auto"; el.style.bottom = "auto"; };
+      el.onpointerup = () => drag = false;
+    })();
+
+    async function openHub() {
       openModal("hub-modal");
       const { data } = await window.db.from("servers").select("*").eq("is_public", true).limit(20);
       document.getElementById("hub-explore").innerHTML = (data && data.length)
@@ -405,34 +467,24 @@
       addJoinedServer(data);
     }
     function addJoinedServer(srv) {
-      if (!joinedServers.find(s => s.id === srv.id)) {
-        joinedServers.push(srv);
-        localStorage.setItem("df_servers", JSON.stringify(joinedServers));
-      }
+      if (!joinedServers.find(s => s.id === srv.id)) { joinedServers.push(srv); localStorage.setItem("df_servers", JSON.stringify(joinedServers)); }
       closeModals(); selectServer(srv);
     }
-    function copyInvite() { navigator.clipboard?.writeText(curSrv.code); alert("Server Invite Code copied: " + curSrv.code); }
+    function copyInvite() { navigator.clipboard?.writeText(curSrv.code); alert("Copied: " + curSrv.code); }
     function pickAvatar(e) {
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement("canvas"); c.width = 96; c.height = 96;
-          c.getContext("2d").drawImage(img, 0, 0, 96, 96);
-          me.avatar = c.toDataURL("image/jpeg", 0.75);
-          updateProfileUI();
-        };
-        img.src = ev.target.result;
-      };
+      r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); c.width = 96; c.height = 96; c.getContext("2d").drawImage(img, 0, 0, 96, 96); me.avatar = c.toDataURL("image/jpeg", 0.75); updateProfileUI(); }; img.src = ev.target.result; };
       r.readAsDataURL(f);
     }
-    function saveProfile() {
+    async function saveProfile() {
       const n = document.getElementById("set-name-inp").value.trim();
       if (!n) return alert("Name cannot be empty!");
       me.name = n; localStorage.setItem("df_name", me.name); localStorage.setItem("df_avatar", me.avatar);
+      await window.db.from("users").upsert([{ uid, name: me.name, avatar: me.avatar }]);
       updateProfileUI(); closeModals();
     }
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeModals(); if (e.altKey && e.key.toLowerCase() === "m") toggleMute(); if (e.altKey && e.key.toLowerCase() === "d") toggleDeafen(); });
     function toggleSidebar() { document.getElementById("sidebar").classList.toggle("open"); }
     function openModal(id) { document.getElementById(id).style.display = "flex"; }
     function closeModals() { document.querySelectorAll(".modal").forEach(m => m.style.display = "none"); }
