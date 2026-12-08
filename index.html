@@ -11,39 +11,50 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
     body { background: #313338; color: #f2f3f5; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    #login-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 20px; gap: 12px; }
+    #login-screen { display: none; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 20px; gap: 14px; text-align: center; }
     input, button { padding: 12px; border-radius: 8px; border: none; font-size: 16px; }
     input { background: #1e1f22; color: white; width: 100%; max-width: 320px; }
     button { background: #5865f2; color: white; font-weight: bold; cursor: pointer; }
     #app { display: none; flex-direction: column; height: 100%; }
-    header { background: #2b2d31; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e1f22; }
-    .tabs { display: flex; gap: 8px; }
-    .tab-btn { background: #383a40; padding: 6px 12px; font-size: 14px; }
+    header { background: #2b2d31; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e1f22; }
+    .tabs { display: flex; gap: 6px; }
+    .tab-btn { background: #383a40; padding: 6px 10px; font-size: 13px; }
     .tab-btn.active { background: #5865f2; }
     #chat-view { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
-    #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .msg { background: #2b2d31; padding: 10px 14px; border-radius: 8px; max-width: 85%; word-wrap: break-word; }
-    .msg strong { color: #949cf7; display: block; font-size: 13px; margin-bottom: 4px; }
-    #send-bar { display: flex; gap: 8px; padding: 12px; background: #2b2d31; }
+    #messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { background: #2b2d31; padding: 10px 12px; border-radius: 10px; display: flex; gap: 10px; align-items: flex-start; max-width: 90%; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #5865f2; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; overflow: hidden; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .msg-body { word-break: break-word; }
+    .msg-body strong { color: #949cf7; display: block; font-size: 13px; margin-bottom: 3px; }
+    #send-bar { display: flex; gap: 8px; padding: 10px; background: #2b2d31; }
     #send-bar input { max-width: none; flex: 1; }
-    #voice-view { display: none; flex: 1; flex-direction: column; justify-content: center; align-items: center; gap: 16px; padding: 20px; text-align: center; }
-    iframe { width: 100%; height: 100%; border: none; }
+    #voice-view { display: none; flex-direction: column; justify-content: space-between; flex: 1; padding: 20px; }
+    #voice-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+    .user-card { background: #2b2d31; border: 2px solid #23a55a; border-radius: 12px; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: bold; }
+    .voice-controls { display: flex; justify-content: center; gap: 12px; padding-bottom: 10px; }
+    .btn-red { background: #da373c; }
+    .btn-gray { background: #383a40; }
+    #settings-view { display: none; flex: 1; flex-direction: column; align-items: center; padding: 24px; gap: 14px; overflow-y: auto; }
+    .big-avatar { width: 84px; height: 84px; border-radius: 50%; background: #5865f2; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; overflow: hidden; }
+    .big-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    label.upload-btn { background: #383a40; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; }
   </style>
 </head>
 <body>
   <div id="login-screen">
-    <h2>DumbfoundedMSG</h2>
+    <h2>Welcome to DumbfoundedMSG</h2>
+    <p style="color:#949ba4;font-size:14px;">Pick a nickname (you only need to do this once)</p>
     <input id="username" placeholder="Your Nickname" />
-    <input id="invite" type="password" placeholder="Group Secret Code" />
-    <button onclick="joinApp()">Enter Server</button>
+    <button onclick="saveFirstLogin()">Start Chatting</button>
   </div>
-
   <div id="app">
     <header>
-      <strong>DumbfoundedMSG · #general</strong>
+      <strong>DumbfoundedMSG</strong>
       <div class="tabs">
         <button class="tab-btn active" onclick="switchTab('chat')">Text</button>
-        <button class="tab-btn" onclick="switchTab('voice')">Voice Room</button>
+        <button class="tab-btn" onclick="switchTab('voice')">Voice</button>
+        <button class="tab-btn" onclick="switchTab('settings')">Settings</button>
       </div>
     </header>
     <div id="chat-view">
@@ -54,47 +65,75 @@
       </form>
     </div>
     <div id="voice-view">
-      <p>Tap below to join the live voice call:</p>
-      <button onclick="startVoice()">Join Voice Call</button>
+      <div id="voice-users"><p style="color:#949ba4">No one in voice yet. Tap Join Voice below!</p></div>
+      <div class="voice-controls" id="voice-controls">
+        <button onclick="joinVoice()">Join Voice</button>
+      </div>
+    </div>
+    <div id="settings-view">
+      <h3>Profile Settings</h3>
+      <div class="big-avatar" id="settings-preview"></div>
+      <label class="upload-btn">
+        Choose Profile Picture
+        <input type="file" accept="image/*" style="display:none" onchange="handleAvatar(event)" />
+      </label>
+      <input id="settings-name" placeholder="Change Nickname" />
+      <button onclick="saveSettings()">Save Changes</button>
+      <p id="save-status" style="color:#23a55a;font-size:14px;"></p>
     </div>
   </div>
-
+  <div id="audio-pool" style="display:none"></div> 
   <script>
-    const s = document.createElement("script");
-    s.src = "https://" + "cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-    s.onload = () => {
-      window.db = supabase.createClient(
-        "https://" + "squeuqkrpsyxanjlxjef.supabase.co",
-        "sb_publishable_fK90JtdND-TThfYKxALQFg_JNW3rmVo"
-      );
-    };
-    document.head.appendChild(s);
+    const loadLib = (host, path) => new Promise(res => {
+      const s = document.createElement("script");
+      s.src = "https://" + host + path;
+      s.onload = res;
+      document.head.appendChild(s);
+    });
+    let currentUser = localStorage.getItem("df_name") || "";
+    let currentAvatar = localStorage.getItem("df_avatar") || "";
+    let myPeer = null, myStream = null, roomChannel = null, muted = false;
 
-    const SECRET_CODE = "portsmouth2027";
-    let currentUser = "";
+    Promise.all([
+      loadLib("cdn.jsdelivr.net", "/npm/@supabase/supabase-js@2"),
+      loadLib("unpkg.com", "/peerjs@1.5.4/dist/peerjs.min.js")
+    ]).then(() => {
+      window.db = supabase.createClient("https://" + "squeuqkrpsyxanjlxjef.supabase.co", "sb_publishable_fK90JtdND-TThfYKxALQFg_JNW3rmVo");
+      if (currentUser) startApp();
+      else document.getElementById("login-screen").style.display = "flex";
+    });
 
-    async function joinApp() {
+    function saveFirstLogin() {
       const name = document.getElementById("username").value.trim();
-      const code = document.getElementById("invite").value.trim();
       if (!name) return alert("Enter a nickname!");
-      if (code !== SECRET_CODE) return alert("Wrong group code!");
-      if (!window.db) return alert("Still connecting, tap again in 2 seconds!");
       currentUser = name;
+      localStorage.setItem("df_name", currentUser);
       document.getElementById("login-screen").style.display = "none";
+      startApp();
+    }
+
+    function startApp() {
       document.getElementById("app").style.display = "flex";
+      refreshSettingsPreview();
       loadMessages();
       window.db.channel("chat").on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => addMsg(p.new)).subscribe();
     }
 
+    function renderAvatarHTML(name, avatar) {
+      return avatar ? `<img src="${avatar}" />` : (name ? name[0].toUpperCase() : "?");
+    }
+
     async function loadMessages() {
-      const { data } = await window.db.from("messages").select("*").order("id", { ascending: true }).limit(50);
+      const { data, error } = await window.db.from("messages").select("*").order("id", { ascending: true }).limit(50);
+      if (error) return alert("Database error: " + error.message);
+      document.getElementById("messages").innerHTML = "";
       if (data) data.forEach(addMsg);
     }
 
     function addMsg(m) {
       const div = document.createElement("div");
       div.className = "msg";
-      div.innerHTML = `<strong>${m.username}</strong>${m.content}`;
+      div.innerHTML = `<div class="avatar">${renderAvatarHTML(m.username, m.avatar)}</div><div class="msg-body"><strong>${m.username}</strong>${m.content}</div>`;
       const box = document.getElementById("messages");
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
@@ -104,20 +143,102 @@
       e.preventDefault();
       const input = document.getElementById("msg-input");
       if (!input.value.trim()) return;
-      await window.db.from("messages").insert([{ username: currentUser, content: input.value.trim(), channel: "general" }]);
+      const { error } = await window.db.from("messages").insert([{ username: currentUser, content: input.value.trim(), avatar: currentAvatar, channel: "general" }]);
+      if (error) return alert("Send failed: " + error.message);
       input.value = "";
     }
 
     function switchTab(tab) {
       document.getElementById("chat-view").style.display = tab === "chat" ? "flex" : "none";
       document.getElementById("voice-view").style.display = tab === "voice" ? "flex" : "none";
-      document.querySelectorAll(".tab-btn").forEach((b, i) => b.classList.toggle("active", (tab === "chat" && i === 0) || (tab === "voice" && i === 1)));
+      document.getElementById("settings-view").style.display = tab === "settings" ? "flex" : "none";
+      document.querySelectorAll(".tab-btn").forEach((b, i) => b.classList.toggle("active", (tab === "chat" && i === 0) || (tab === "voice" && i === 1) || (tab === "settings" && i === 2)));
     }
 
-    function startVoice() {
-      const roomUrl = "https://" + "meet.jit.si/DumbfoundedMSGPortsmouth2027#config.startWithVideoMuted=true";
-      document.getElementById("voice-view").innerHTML = `<iframe src="${roomUrl}" allow="camera; microphone; fullscreen; display-capture"></iframe>`;
+    function handleAvatar(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 96; canvas.height = 96;
+          canvas.getContext("2d").drawImage(img, 0, 0, 96, 96);
+          currentAvatar = canvas.toDataURL("image/jpeg", 0.7);
+          refreshSettingsPreview();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function refreshSettingsPreview() {
+      document.getElementById("settings-name").value = currentUser;
+      document.getElementById("settings-preview").innerHTML = renderAvatarHTML(currentUser, currentAvatar);
+    }
+
+    function saveSettings() {
+      const newName = document.getElementById("settings-name").value.trim();
+      if (!newName) return alert("Nickname cannot be empty!");
+      currentUser = newName;
+      localStorage.setItem("df_name", currentUser);
+      localStorage.setItem("df_avatar", currentAvatar);
+      refreshSettingsPreview();
+      document.getElementById("save-status").textContent = "Saved!";
+      setTimeout(() => document.getElementById("save-status").textContent = "", 2000);
+    }
+
+    async function joinVoice() {
+      try { myStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { return alert("Please allow microphone access!"); }
+      myPeer = new Peer();
+      myPeer.on("call", call => { call.answer(myStream); call.on("stream", s => playAudio(call.peer, s)); });
+      myPeer.on("open", id => {
+        roomChannel = window.db.channel("voice-room", { config: { presence: { key: id } } });
+        roomChannel.on("presence", { event: "sync" }, () => {
+          const state = roomChannel.presenceState();
+          const box = document.getElementById("voice-users");
+          box.innerHTML = "";
+          Object.entries(state).forEach(([peerId, users]) => {
+            const u = users[0];
+            const card = document.createElement("div");
+            card.className = "user-card";
+            card.innerHTML = `<div class="avatar">${renderAvatarHTML(u.name, u.avatar)}</div><span>${u.name}</span>`;
+            box.appendChild(card);
+            if (peerId !== id && !document.getElementById("aud-" + peerId)) {
+              const call = myPeer.call(peerId, myStream);
+              if (call) call.on("stream", s => playAudio(peerId, s));
+            }
+          });
+        });
+        roomChannel.subscribe(async status => { if (status === "SUBSCRIBED") await roomChannel.track({ name: currentUser, avatar: currentAvatar }); });
+      });
+      document.getElementById("voice-controls").innerHTML = `<button class="btn-gray" id="mute-btn" onclick="toggleMute()">Mute Mic</button><button class="btn-red" onclick="leaveVoice()">Leave Call</button>`;
+    }
+
+    function playAudio(id, stream) {
+      if (document.getElementById("aud-" + id)) return;
+      const a = document.createElement("audio");
+      a.id = "aud-" + id; a.srcObject = stream; a.autoplay = true;
+      document.getElementById("audio-pool").appendChild(a);
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      myStream.getAudioTracks()[0].enabled = !muted;
+      document.getElementById("mute-btn").textContent = muted ? "Unmute Mic" : "Mute Mic";
+    }
+
+    function leaveVoice() {
+      if (roomChannel) roomChannel.unsubscribe();
+      if (myPeer) myPeer.destroy();
+      if (myStream) myStream.getTracks().forEach(t => t.stop());
+      document.getElementById("audio-pool").innerHTML = "";
+      document.getElementById("voice-users").innerHTML = '<p style="color:#949ba4">No one in voice yet. Tap Join Voice below!</p>';
+      document.getElementById("voice-controls").innerHTML = '<button onclick="joinVoice()">Join Voice</button>';
     }
   </script>
 </body>
 </html>
+
