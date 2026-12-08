@@ -221,9 +221,11 @@
     }
     async function bootApp() {
       document.getElementById("app").style.display = "flex";
-      const { data: fresh } = await window.db.from("users").select("*").eq("uid", me.uid).single();
-      if (fresh) { me = fresh; localStorage.setItem("df_account", JSON.stringify(me)); }
-      updateProfileUI(); openHome();
+      updateProfileUI();
+      renderRail();
+      openHome();
+      const { data: fresh } = await window.db.from("users").select("*").eq("uid", me.uid).maybeSingle();
+      if (fresh) { me = fresh; localStorage.setItem("df_account", JSON.stringify(me)); updateProfileUI(); }
     }
     function avHTML(name, av) { return av ? `<img src="${av}" />` : (name ? name[0].toUpperCase() : "?"); }
     function updateProfileUI() {
@@ -233,16 +235,22 @@
       document.getElementById("set-avatar-prev").innerHTML = avHTML(me.name || me.username, me.avatar);
       document.getElementById("my-uid-lbl").textContent = me.uid;
     }
-         function renderRail() {
+          function renderRail() {
       const rail = document.getElementById("server-rail");
       rail.innerHTML = `<div class="srv-pill ${curSrv.id==='home'?'active':''}" onclick="openHome()" title="Home & DMs">🏠</div><div class="rail-sep"></div>` +
         joinedServers.map(s => `<div class="srv-pill ${s.id===curSrv.id?'active':''}" onclick='selectServer(${JSON.stringify(s)})' title="${s.name}">${s.name.slice(0,2).toUpperCase()}</div>`).join("") +
         `<div class="srv-pill add-btn" onclick="openHub()" title="Create or Join Server">+</div>`;
     }
     async function openHome() {
-      curSrv = { id: "home", name: "Home & DMs", code: me.uid }; renderRail();
+      curSrv = { id: "home", name: "Home & DMs", code: me.uid };
+      renderRail();
       document.getElementById("srv-title").textContent = "Home & DMs";
       document.getElementById("srv-code-btn").textContent = "My ID";
+      document.getElementById("ch-list").innerHTML =
+        `<div class="ch-item active" data-ch="friends" onclick="showFriendsView()">👥 Friends</div>` +
+        `<div class="ch-cat"><span>Direct Messages</span></div>`;
+      showFriendsView();
+
       const { data: frs } = await window.db.from("friends").select("*").or(`sender_uid.eq.${me.uid},receiver_uid.eq.${me.uid}`);
       const { data: allUsers } = await window.db.from("users").select("*");
       const uMap = Object.fromEntries((allUsers || []).map(u => [u.uid, u]));
@@ -272,7 +280,6 @@
             return `<div class="fr-row"><div style="display:flex;align-items:center;gap:10px;"><div class="avatar">${avHTML(fname, fu.avatar)}</div><strong>${fname}</strong></div><div style="display:flex;gap:6px;"><button onclick="openDM('${dmId}','${fname}')">Message</button><button style="background:#23a55a;" onclick="openDMCall('${dmId}','${fname}')">Call</button></div></div>`;
           }).join("")
         : `<p style="color:#949ba4;font-size:14px;">No friends added yet—enter their Username or ID above!</p>`;
-      showFriendsView();
     }
     function showFriendsView() {
       curCh = "friends"; curChType = "friends";
@@ -351,7 +358,7 @@
       if (error) alert("Error: " + error.message);
       inp.value = "";
     }
-          async function joinVoice() {
+        async function joinVoice() {
       if (myPeer) leaveVoice();
       try {
         myStream = await navigator.mediaDevices.getUserMedia({
