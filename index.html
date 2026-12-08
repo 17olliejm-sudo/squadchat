@@ -7,51 +7,58 @@
   <meta name="apple-mobile-web-app-title" content="DumbfoundedMSG" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#313338" />
+  <meta name="theme-color" content="#1e1f22" />
   <style>
     :root { --bg-main: #313338; --bg-side: #2b2d31; --bg-rail: #1e1f22; --accent: #5865f2; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
     body { background: var(--bg-main); color: #f2f3f5; height: 100dvh; display: flex; overflow: hidden; background-size: cover; background-position: center; }
     @keyframes popIn { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    button { background: var(--accent); color: white; font-weight: bold; cursor: pointer; border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; transition: 0.12s; }
-    button:hover { filter: brightness(1.1); } button:active { transform: scale(0.95); }
-    input, select { background: #1e1f22; color: white; border: 1px solid #3f4147; border-radius: 8px; padding: 10px; font-size: 14px; width: 100%; }
-    #login-screen { display: none; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 100%; padding: 20px; gap: 12px; background: #313338; }
+    button { background: var(--accent); color: white; font-weight: 600; cursor: pointer; border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; transition: 0.15s; }
+    button:hover { filter: brightness(1.12); } button:active { transform: scale(0.95); }
+    input, select { background: #1e1f22; color: white; border: 1px solid #3f4147; border-radius: 8px; padding: 10px; font-size: 14px; width: 100%; outline: none; }
+    input:focus { border-color: var(--accent); }
+    #login-screen { display: none; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 100%; padding: 20px; gap: 14px; background: radial-gradient(circle at top, #3b3e45, #1e1f22); }
     #app { display: none; width: 100%; height: 100%; }
-    .server-rail { width: 62px; background: var(--bg-rail); display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 9px; overflow-y: auto; flex-shrink: 0; }
-    .srv-icon { width: 44px; height: 44px; border-radius: 50%; background: #313338; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 17px; cursor: pointer; transition: 0.2s; flex-shrink: 0; overflow: hidden; }
+    .server-rail { width: 64px; background: rgba(30,31,34,0.96); display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 9px; overflow-y: auto; flex-shrink: 0; border-right: 1px solid #18191c; }
+    .srv-icon { width: 46px; height: 46px; border-radius: 50%; background: #313338; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 17px; cursor: pointer; transition: 0.2s; flex-shrink: 0; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
     .srv-icon img { width: 100%; height: 100%; object-fit: cover; }
     .srv-icon.active, .srv-icon:hover { border-radius: 14px; background: var(--accent); }
     .srv-add { background: #2b2d31; color: #23a55a; font-size: 22px; }
-    .rail-sep { width: 30px; height: 2px; background: #3f4147; border-radius: 2px; }
-    .ch-sidebar { width: 185px; background: rgba(43,45,49,0.94); display: flex; flex-direction: column; border-right: 1px solid #1e1f22; flex-shrink: 0; }
-    .srv-header { padding: 12px; font-weight: bold; border-bottom: 1px solid #1e1f22; display: flex; justify-content: space-between; align-items: center; font-size: 14px; gap: 4px; }
+    .rail-sep { width: 32px; height: 2px; background: #3f4147; border-radius: 2px; }
+    .ch-sidebar { width: 195px; background: rgba(43,45,49,0.93); backdrop-filter: blur(10px); display: flex; flex-direction: column; border-right: 1px solid #1e1f22; flex-shrink: 0; }
+    .srv-header { padding: 12px; font-weight: 700; border-bottom: 1px solid #1e1f22; display: flex; justify-content: space-between; align-items: center; font-size: 14px; gap: 4px; }
     .ch-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 3px; }
-    .ch-sec { font-size: 11px; color: #949ba4; font-weight: bold; margin: 8px 4px 2px; }
-    .ch-item { padding: 7px 8px; border-radius: 6px; color: #949ba4; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: space-between; }
+    .ch-sec { font-size: 11px; color: #949ba4; font-weight: 700; letter-spacing: 0.5px; margin: 10px 4px 3px; }
+    .ch-item { padding: 7px 9px; border-radius: 6px; color: #949ba4; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: space-between; transition: 0.12s; }
     .ch-item.active, .ch-item:hover { background: #383a40; color: #f2f3f5; }
+    #active-call-dock { display: none; background: #1e2923; border-top: 1px solid #23a55a; padding: 8px 10px; cursor: pointer; flex-direction: column; gap: 4px; }
+    .dock-top { display: flex; justify-content: space-between; align-items: center; color: #23a55a; font-size: 12px; font-weight: bold; }
     .user-bar { padding: 8px; background: #232428; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .main-area { flex: 1; display: flex; flex-direction: column; background: rgba(49,51,56,0.88); overflow: hidden; min-width: 0; }
-    .top-bar { padding: 10px 14px; border-bottom: 1px solid #1e1f22; display: flex; justify-content: space-between; align-items: center; font-weight: bold; gap: 8px; }
+    .main-area { flex: 1; display: flex; flex-direction: column; background: rgba(49,51,56,0.88); backdrop-filter: blur(6px); overflow: hidden; min-width: 0; }
+    .top-bar { padding: 10px 14px; border-bottom: 1px solid #1e1f22; display: flex; justify-content: space-between; align-items: center; font-weight: 700; gap: 8px; background: rgba(43,45,49,0.5); }
     .top-actions { display: flex; align-items: center; gap: 6px; }
-    .online-btn { background: #1e1f22; color: #23a55a; padding: 5px 9px; font-size: 12px; border-radius: 12px; }
-    #messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 9px; }
-    .msg { background: rgba(43,45,49,0.95); padding: 9px 11px; border-radius: 10px; display: flex; gap: 9px; align-items: flex-start; animation: popIn 0.18s ease; }
-    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; overflow: hidden; font-size: 14px; }
+    .online-btn { background: #1e1f22; color: #23a55a; padding: 5px 10px; font-size: 12px; border-radius: 12px; border: 1px solid #2d3036; }
+    #messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { background: rgba(43,45,49,0.92); padding: 10px 12px; border-radius: 12px; display: flex; gap: 10px; align-items: flex-start; animation: popIn 0.18s ease; box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; overflow: hidden; font-size: 14px; }
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .msg-body { word-break: break-word; flex: 1; font-size: 14px; }
+    .msg-body { word-break: break-word; flex: 1; font-size: 14px; line-height: 1.4; }
     .msg-body strong { color: #949cf7; font-size: 13px; margin-right: 6px; }
-    .chat-img { max-width: 210px; max-height: 210px; border-radius: 8px; margin-top: 5px; display: block; }
-    .file-card { display: inline-flex; align-items: center; gap: 8px; background: #1e1f22; border: 1px solid #3f4147; padding: 8px 12px; border-radius: 8px; margin-top: 5px; color: #00a8fc; text-decoration: none; font-size: 13px; font-weight: bold; }
-    #send-bar { display: flex; gap: 6px; padding: 8px; background: #2b2d31; align-items: center; }
-    #voice-view { display: none; flex: 1; flex-direction: column; justify-content: space-between; padding: 16px; }
-    #voice-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
-    .user-card { background: #2b2d31; border: 2px solid #23a55a; border-radius: 12px; padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: bold; font-size: 13px; }
-    .members-drawer { display: none; width: 190px; background: rgba(43,45,49,0.96); border-left: 1px solid #1e1f22; padding: 12px; flex-direction: column; gap: 8px; overflow-y: auto; flex-shrink: 0; }
-    .member-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px; border-radius: 6px; background: #232428; font-size: 13px; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; padding: 16px; z-index: 50; }
-    .modal-box { background: #2b2d31; padding: 18px; border-radius: 12px; width: 100%; max-width: 350px; display: flex; flex-direction: column; gap: 10px; animation: popIn 0.18s ease; }
-    .btn-red { background: #da373c; } .btn-gray { background: #383a40; } .admin-only { display: none; }
+    .chat-img { max-width: 220px; max-height: 220px; border-radius: 8px; margin-top: 6px; display: block; }
+    .file-card { display: inline-flex; align-items: center; gap: 8px; background: #1e1f22; border: 1px solid #3f4147; padding: 8px 12px; border-radius: 8px; margin-top: 6px; color: #00a8fc; text-decoration: none; font-size: 13px; font-weight: bold; }
+    #send-bar { display: flex; gap: 6px; padding: 10px; background: #2b2d31; align-items: center; }
+    #voice-view { display: none; flex: 1; flex-direction: column; justify-content: space-between; padding: 16px; background: radial-gradient(circle at center, #2b2d31, #1e1f22); }
+    #screen-stage { display: none; width: 100%; max-height: 45%; background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 10px; border: 2px solid var(--accent); }
+    #screen-stage video { width: 100%; height: 100%; object-fit: contain; }
+    #voice-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 12px; overflow-y: auto; }
+    .user-card { background: #2b2d31; border: 2px solid #23a55a; border-radius: 14px; padding: 18px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: bold; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); position: relative; }
+    .badge-bar { display: flex; gap: 4px; font-size: 12px; background: #1e1f22; padding: 2px 7px; border-radius: 10px; }
+    .voice-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+    .members-drawer { display: none; width: 195px; background: rgba(43,45,49,0.96); border-left: 1px solid #1e1f22; padding: 12px; flex-direction: column; gap: 8px; overflow-y: auto; flex-shrink: 0; }
+    .member-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px; border-radius: 8px; background: #232428; font-size: 13px; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); justify-content: center; align-items: center; padding: 16px; z-index: 50; backdrop-filter: blur(3px); }
+    .modal-box { background: #2b2d31; padding: 18px; border-radius: 14px; width: 100%; max-width: 350px; display: flex; flex-direction: column; gap: 10px; animation: popIn 0.18s ease; border: 1px solid #3f4147; }
+    .btn-red { background: #da373c; } .btn-gray { background: #383a40; } .btn-green { background: #23a55a; } .admin-only { display: none; }
   </style>
 </head>
 <body>
@@ -71,6 +78,10 @@
         </div>
       </div>
       <div class="ch-list" id="ch-list"></div>
+      <div id="active-call-dock" onclick="returnToCall()">
+        <div class="dock-top"><span>🔊 Voice Connected</span><span style="font-size:10px">TAP TO OPEN</span></div>
+        <div id="dock-sub" style="font-size:11px;color:#b5bac1">Lounge</div>
+      </div>
       <div class="user-bar">
         <div style="display:flex;align-items:center;gap:6px;overflow:hidden"><div class="avatar" id="my-mini-av" style="width:28px;height:28px"></div><span id="my-mini-name" style="font-size:12px;font-weight:bold"></span></div>
         <button class="btn-gray" style="padding:5px 8px;font-size:12px" onclick="openModal('settings-modal')">⚙️</button>
@@ -80,9 +91,9 @@
       <div class="top-bar">
         <span id="active-ch-title"># general</span>
         <div class="top-actions">
-          <button class="btn-gray" id="dm-call-btn" style="display:none;background:#23a55a" onclick="startPrivateCall()">📞 Private Call</button>
+          <button class="btn-green" id="dm-call-btn" style="display:none" onclick="startPrivateCall()">📞 Call</button>
           <button class="btn-gray admin-only" id="add-ch-btn" style="padding:5px 8px;font-size:12px" onclick="openModal('ch-modal')">+ Channel</button>
-          <button class="online-btn" id="online-btn" onclick="toggleMembers()">● 1 Online</button>
+          <button class="online-btn" id="online-btn" onclick="toggleMembers()">● Members</button>
         </div>
       </div>
       <div id="chat-view" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
@@ -95,12 +106,13 @@
         </form>
       </div>
       <div id="voice-view">
+        <div id="screen-stage"><video id="screen-video" autoplay playsinline></video></div>
         <div id="voice-users"></div>
-        <div style="display:flex;justify-content:center;gap:10px" id="voice-controls"></div>
+        <div class="voice-controls" id="voice-controls"></div>
       </div>
     </div>
     <div class="members-drawer" id="members-drawer">
-      <strong style="font-size:12px;color:#949ba4">SERVER MEMBERS</strong>
+      <strong style="font-size:11px;color:#949ba4;letter-spacing:0.5px">SERVER MEMBERS</strong>
       <div id="members-list" style="display:flex;flex-direction:column;gap:6px"></div>
     </div>
   </div>
@@ -137,7 +149,7 @@
       <input type="color" id="set-bg-color" value="#313338" style="height:38px;padding:2px" onchange="setBgColor(this.value)" />
       <label class="btn-gray" style="text-align:center;cursor:pointer;flex:1">Upload Wallpaper<input type="file" accept="image/*" style="display:none" onchange="handleWallpaper(event)" /></label>
     </div>
-    <p style="font-size:11px;color:#949ba4">PC Keys: <b>Enter</b> Send · <b>Alt+M</b> Mute Mic · <b>Alt+Up/Down</b> Switch Channel · <b>Esc</b> Close Popups</p>
+    <p style="font-size:11px;color:#949ba4">PC Keys: <b>Enter</b> Send · <b>Alt+M</b> Mute · <b>Alt+D</b> Deafen · <b>Esc</b> Close</p>
     <button onclick="saveSettings()">Save Settings</button>
     <button class="btn-gray" onclick="resetWallpaper()">Reset Theme</button>
     <button class="btn-red" onclick="closeModals()">Close</button>
@@ -150,8 +162,20 @@
     let currentUser = localStorage.getItem("df_name") || "", currentAvatar = localStorage.getItem("df_avatar") || "";
     let myServers = JSON.parse(localStorage.getItem("df_servers") || '["main"]');
     let myDMs = JSON.parse(localStorage.getItem("df_dms") || "[]");
-    let activeSrv = "main", activeCh = { name: "general", type: "text" }, isAdmin = false, allChannels = [];
-    let myPeer = null, myStream = null, roomChannel = null, muted = false, onlineMap = {}, tempNewIcon = "", tempEditIcon = "";
+    let activeSrv = "main", activeCh = { name: "general", type: "text" }, isAdmin = false, allChannels = [], currentSrvObj = null;
+    let myPeer = null, myStream = null, screenStream = null, roomChannel = null, muted = false, deafened = false;
+    let onlineMap = {}, profileMap = {}, activeCallInfo = null, tempNewIcon = "", tempEditIcon = "";
+
+    function playTone(freq1, freq2) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(freq1, ctx.currentTime);
+        if (freq2) o.frequency.setValueAtTime(freq2, ctx.currentTime + 0.07);
+        g.gain.setValueAtTime(0.08, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+        o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.16);
+      } catch (e) {}
+    }
 
     function applyTheme() {
       const wp = localStorage.getItem("df_wp"), bg = localStorage.getItem("df_bg");
@@ -174,27 +198,31 @@
 
     async function startApp() {
       document.getElementById("app").style.display = "flex";
-      await syncProfile(); updateProfileUI(); await loadServers(); await selectServer(myServers[0] || "main");
+      await syncProfile(); await refreshProfiles(); updateProfileUI();
+      await loadServers(); await selectServer(myServers[0] || "main");
       window.db.channel("chat").on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => {
         if ((p.new.server_id || "main") === activeSrv && p.new.channel === activeCh.name) addMsg(p.new);
       }).subscribe();
+      window.db.channel("prof-watch").on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, async () => {
+        await refreshProfiles(); renderMembers(); if (activeCh.type === "text") loadMessages();
+      }).subscribe();
       const pres = window.db.channel("global-online", { config: { presence: { key: myId } } });
-      pres.on("presence", { event: "sync" }, () => {
-        onlineMap = pres.presenceState();
-        document.getElementById("online-btn").textContent = "● " + (Object.keys(onlineMap).length || 1) + " Online";
-        renderMembers();
-      });
-      pres.subscribe(async st => { if (st === "SUBSCRIBED") await pres.track({ id: myId, name: currentUser, avatar: currentAvatar }); });
+      pres.on("presence", { event: "sync" }, () => { onlineMap = pres.presenceState(); renderMembers(); });
+      pres.subscribe(async st => { if (st === "SUBSCRIBED") await pres.track({ id: myId, name: currentUser }); });
     }
 
     async function syncProfile() { await window.db.from("profiles").upsert([{ id: myId, name: currentUser, avatar: currentAvatar }]); }
+    async function refreshProfiles() {
+      const { data } = await window.db.from("profiles").select("*");
+      profileMap = {}; (data || []).forEach(p => profileMap[p.id] = p);
+    }
     function avHTML(n, a) { return (a && a.startsWith("data:")) ? '<img src="' + a + '" />' : (a || (n ? n[0].toUpperCase() : "?")); }
     function updateProfileUI() {
       document.getElementById("my-mini-name").textContent = currentUser;
       document.getElementById("my-mini-av").innerHTML = avHTML(currentUser, currentAvatar);
       document.getElementById("set-name").value = currentUser;
     }
-         async function loadServers() {
+          async function loadServers() {
       if (!myServers.includes("main")) myServers.unshift("main");
       const { data } = await window.db.from("servers").select("*").in("id", myServers);
       const rail = document.getElementById("server-rail"); rail.innerHTML = "";
@@ -216,9 +244,18 @@
       document.getElementById("invite-btn").style.display = "inline-block";
       document.getElementById("dm-call-btn").style.display = "none";
       const { data: srv } = await window.db.from("servers").select("*").eq("id", id).single();
+      currentSrvObj = srv;
       if (srv) {
-        if (!srv.owner_id && id !== "main") await window.db.from("servers").update({ owner_id: myId }).eq("id", id);
-        isAdmin = (id === "main" || srv.owner_id === myId);
+        if (!srv.owner_id && id !== "main") {
+          await window.db.from("servers").update({ owner_id: myId, members: [myId] }).eq("id", id);
+          srv.owner_id = myId; srv.members = [myId];
+        }
+        if (id !== "main" && !(srv.members || []).includes(myId)) {
+          const updated = [...(srv.members || []), myId];
+          await window.db.from("servers").update({ members: updated }).eq("id", id);
+          srv.members = updated;
+        }
+        isAdmin = (srv.owner_id === myId);
         document.getElementById("srv-title").textContent = (isAdmin ? "👑 " : "") + srv.name;
         document.getElementById("edit-srv-name").value = srv.name;
         tempEditIcon = srv.icon || "";
@@ -231,15 +268,16 @@
       const sec1 = document.createElement("div"); sec1.className = "ch-sec"; sec1.textContent = "TEXT CHANNELS"; list.appendChild(sec1);
       allChannels.filter(c => c.type === "text").forEach(c => {
         const el = document.createElement("div"); el.className = "ch-item";
-        el.innerHTML = "<span># " + c.name + "</span>" + (isAdmin && c.name !== "general" ? '<span onclick="delCh(event,' + c.id + ')" style="color:#da373c">×</span>' : "");
+        el.innerHTML = "<span># " + c.name + "</span>" + (isAdmin && c.name !== "general" ? '<span onclick="delCh(event,' + c.id + ')" style="color:#da373c;font-weight:bold">×</span>' : "");
         el.addEventListener("click", () => openChannel(c)); list.appendChild(el);
       });
       const sec2 = document.createElement("div"); sec2.className = "ch-sec"; sec2.textContent = "VOICE CHANNELS"; list.appendChild(sec2);
       allChannels.filter(c => c.type === "voice").forEach(c => {
         const el = document.createElement("div"); el.className = "ch-item";
-        el.innerHTML = "<span>🔊 " + c.name + "</span>" + (isAdmin ? '<span onclick="delCh(event,' + c.id + ')" style="color:#da373c">×</span>' : "");
+        el.innerHTML = "<span>🔊 " + c.name + "</span>" + (isAdmin ? '<span onclick="delCh(event,' + c.id + ')" style="color:#da373c;font-weight:bold">×</span>' : "");
         el.addEventListener("click", () => openChannel(c)); list.appendChild(el);
       });
+      renderMembers();
       if (allChannels.length) openChannel(allChannels[0]);
     }
           function openChannel(ch) {
@@ -250,13 +288,23 @@
       if (ch.type === "text") { voiceV.style.display = "none"; chatV.style.display = "flex"; loadMessages(); }
       else {
         chatV.style.display = "none"; voiceV.style.display = "flex";
-        document.getElementById("voice-users").innerHTML = '<p style="color:#949ba4">Voice Channel: ' + ch.name + '</p>';
-        document.getElementById("voice-controls").innerHTML = '<button onclick="joinVoice()">Join ' + ch.name + '</button>';
+        const inThisCall = activeCallInfo && activeCallInfo.roomKey === ("vc-" + activeSrv + "-" + ch.name);
+        if (!inThisCall) {
+          document.getElementById("voice-users").innerHTML = '<p style="color:#949ba4;text-align:center;margin-top:30px">🔊 ' + ch.name + ' is ready</p>';
+          document.getElementById("voice-controls").innerHTML = '<button class="btn-green" onclick="joinVoice()">Join Voice</button>';
+        }
       }
     }
 
+    function returnToCall() {
+      if (!activeCallInfo) return;
+      document.getElementById("chat-view").style.display = "none";
+      document.getElementById("voice-view").style.display = "flex";
+      document.getElementById("active-ch-title").textContent = "🔊 " + activeCallInfo.label;
+    }
+
     function openDMHome() {
-      activeSrv = "dms"; loadServers();
+      activeSrv = "dms"; currentSrvObj = null; loadServers();
       document.getElementById("srv-title").textContent = "Direct Messages";
       document.getElementById("invite-btn").style.display = "none";
       document.querySelectorAll(".admin-only").forEach(el => el.style.display = "none");
@@ -266,8 +314,9 @@
         const el = document.createElement("div"); el.className = "ch-item"; el.textContent = "@ " + dm.name;
         el.addEventListener("click", () => startDM(dm.id, dm.name)); list.appendChild(el);
       });
+      renderMembers();
       if (myDMs.length) startDM(myDMs[0].id, myDMs[0].name);
-      else { document.getElementById("active-ch-title").textContent = "Click Online to DM →"; document.getElementById("members-drawer").style.display = "flex"; renderMembers(); }
+      else { document.getElementById("active-ch-title").textContent = "Click Members to DM →"; document.getElementById("members-drawer").style.display = "flex"; }
     }
 
     function startDM(friendId, friendName) {
@@ -280,7 +329,7 @@
 
     function startPrivateCall() {
       document.getElementById("chat-view").style.display = "none"; document.getElementById("voice-view").style.display = "flex";
-      document.getElementById("voice-users").innerHTML = '<p style="color:#949ba4">Private 1-on-1 Call</p>'; joinVoice();
+      joinVoice();
     }
 
     async function loadMessages() {
@@ -290,10 +339,12 @@
 
     function addMsg(m) {
       const div = document.createElement("div"); div.className = "msg";
+      const liveProf = Object.values(profileMap).find(p => p.name === m.username);
+      const pic = liveProf ? liveProf.avatar : m.avatar;
       let body = m.content.replace(/</g, "&lt;");
       if (m.content.startsWith("data:image/")) body = '<img class="chat-img" src="' + m.content + '" />';
       else if (m.content.startsWith("data:")) body = '<a class="file-card" href="' + m.content + '" download="' + (m.file_name || "file") + '">📄 Download ' + (m.file_name || "File") + '</a>';
-      div.innerHTML = '<div class="avatar">' + avHTML(m.username, m.avatar) + '</div><div class="msg-body"><strong>' + m.username + '</strong><div>' + body + '</div></div>';
+      div.innerHTML = '<div class="avatar">' + avHTML(m.username, pic) + '</div><div class="msg-body"><strong>' + m.username + '</strong><div>' + body + '</div></div>';
       const box = document.getElementById("messages"); box.appendChild(div); box.scrollTop = box.scrollHeight;
     }
 
@@ -319,13 +370,18 @@
       }; r.readAsDataURL(f);
     }
           function toggleMembers() { const d = document.getElementById("members-drawer"); d.style.display = d.style.display === "flex" ? "none" : "flex"; renderMembers(); }
-    async function renderMembers() {
-      const { data } = await window.db.from("profiles").select("*").limit(40);
+    function renderMembers() {
       const list = document.getElementById("members-list"); list.innerHTML = "";
-      (data || []).forEach(p => {
+      let allowed = Object.values(profileMap);
+      if (currentSrvObj && currentSrvObj.id !== "main") {
+        const mList = currentSrvObj.members || [myId];
+        allowed = allowed.filter(p => mList.includes(p.id));
+      }
+      const onCnt = allowed.filter(p => onlineMap[p.id]).length || 1;
+      document.getElementById("online-btn").textContent = "● " + onCnt + " Online";
+      allowed.forEach(p => {
         const row = document.createElement("div"); row.className = "member-row";
-        const sp = document.createElement("span"); sp.style.color = onlineMap[p.id] ? "#23a55a" : "#949ba4"; sp.textContent = "● " + p.name;
-        row.appendChild(sp);
+        row.innerHTML = '<div style="display:flex;align-items:center;gap:6px;overflow:hidden"><div class="avatar" style="width:22px;height:22px;font-size:10px">' + avHTML(p.name, p.avatar) + '</div><span style="color:' + (onlineMap[p.id] ? "#23a55a" : "#949ba4") + '">' + p.name + '</span></div>';
         if (p.id !== myId) {
           const btn = document.createElement("button"); btn.className = "btn-gray"; btn.style.cssText = "padding:3px 6px;font-size:11px"; btn.textContent = "DM";
           btn.addEventListener("click", () => startDM(p.id, p.name)); row.appendChild(btn);
@@ -346,7 +402,7 @@
     async function createServer() {
       const name = document.getElementById("new-srv-name").value.trim(); if (!name) return;
       const id = "srv-" + Math.random().toString(36).slice(2, 8), icon = tempNewIcon || name[0].toUpperCase();
-      await window.db.from("servers").insert([{ id, name, icon, owner_id: myId }]);
+      await window.db.from("servers").insert([{ id, name, icon, owner_id: myId, members: [myId] }]);
       await window.db.from("channels").insert([{ server_id: id, name: "general", type: "text" }, { server_id: id, name: "Voice Chat", type: "voice" }]);
       myServers.push(id); localStorage.setItem("df_servers", JSON.stringify(myServers)); closeModals(); selectServer(id);
     }
@@ -362,41 +418,100 @@
     function copyInvite() { prompt("Share Server Code:", activeSrv); }
     async function createChannel() { const name = document.getElementById("new-ch-name").value.trim(), type = document.getElementById("new-ch-type").value; if (name) { await window.db.from("channels").insert([{ server_id: activeSrv, name, type }]); closeModals(); selectServer(activeSrv); } }
     async function delCh(e, id) { e.stopPropagation(); if (confirm("Delete channel?")) { await window.db.from("channels").delete().eq("id", id); selectServer(activeSrv); } }
-
-    function handleWallpaper(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"), s = Math.min(1, 900 / Math.max(img.width, img.height)); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); localStorage.setItem("df_wp", c.toDataURL("image/jpeg", 0.75)); applyTheme(); }; img.src = ev.target.result; }; r.readAsDataURL(f); }
+          function handleWallpaper(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"), s = Math.min(1, 900 / Math.max(img.width, img.height)); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); localStorage.setItem("df_wp", c.toDataURL("image/jpeg", 0.75)); applyTheme(); }; img.src = ev.target.result; }; r.readAsDataURL(f); }
     function setBgColor(hex) { localStorage.removeItem("df_wp"); localStorage.setItem("df_bg", hex); applyTheme(); }
     function resetWallpaper() { localStorage.removeItem("df_wp"); localStorage.setItem("df_bg", "#313338"); applyTheme(); }
-    async function saveSettings() { const n = document.getElementById("set-name").value.trim(); if (n) currentUser = n; localStorage.setItem("df_name", currentUser); localStorage.setItem("df_avatar", currentAvatar); await syncProfile(); updateProfileUI(); closeModals(); }
+    async function saveSettings() {
+      const n = document.getElementById("set-name").value.trim(); if (n) currentUser = n;
+      localStorage.setItem("df_name", currentUser); localStorage.setItem("df_avatar", currentAvatar);
+      await syncProfile(); await refreshProfiles(); updateProfileUI();
+      if (roomChannel) await roomChannel.track({ uid: myId, name: currentUser, muted, deafened });
+      closeModals();
+    }
 
     async function joinVoice() {
       leaveVoice(true);
       try { myStream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return alert("Allow mic access!"); }
-      myPeer = new Peer(); myPeer.on("call", call => { call.answer(myStream); call.on("stream", s => playAudio(call.peer, s)); });
+      const roomKey = "vc-" + activeSrv + "-" + activeCh.name;
+      activeCallInfo = { roomKey, label: activeCh.name };
+      document.getElementById("active-call-dock").style.display = "flex";
+      document.getElementById("dock-sub").textContent = activeCh.name;
+      playTone(440, 620);
+      myPeer = new Peer();
+      myPeer.on("call", call => {
+        if (call.metadata && call.metadata.type === "screen") { call.answer(); call.on("stream", showScreen); }
+        else { call.answer(myStream); call.on("stream", s => playAudio(call.peer, s)); }
+      });
       myPeer.on("open", id => {
-        roomChannel = window.db.channel("vc-" + activeSrv + "-" + activeCh.name, { config: { presence: { key: id } } });
+        roomChannel = window.db.channel(roomKey, { config: { presence: { key: id } } });
         roomChannel.on("presence", { event: "sync" }, () => {
           const box = document.getElementById("voice-users"); box.innerHTML = "";
           Object.entries(roomChannel.presenceState()).forEach(([pid, users]) => {
-            const u = users[0], card = document.createElement("div"); card.className = "user-card";
-            card.innerHTML = '<div class="avatar">' + avHTML(u.name, u.avatar) + '</div><span>' + u.name + '</span>'; box.appendChild(card);
-            if (pid !== id && !document.getElementById("aud-" + pid)) { const c = myPeer.call(pid, myStream); if (c) c.on("stream", s => playAudio(pid, s)); }
+            const u = users[0], prof = profileMap[u.uid] || {}, card = document.createElement("div"); card.className = "user-card";
+            const badges = (u.muted ? "🔇 " : "") + (u.deafened ? "🎧" : "");
+            card.innerHTML = '<div class="avatar" style="width:48px;height:48px">' + avHTML(prof.name || u.name, prof.avatar) + '</div><span>' + (prof.name || u.name) + '</span>' + (badges ? '<div class="badge-bar">' + badges + '</div>' : '');
+            box.appendChild(card);
+            if (pid !== id && !document.getElementById("aud-" + pid)) {
+              const c = myPeer.call(pid, myStream); if (c) c.on("stream", s => playAudio(pid, s));
+              if (screenStream) myPeer.call(pid, screenStream, { metadata: { type: "screen" } });
+            }
           });
         });
-        roomChannel.subscribe(async st => { if (st === "SUBSCRIBED") await roomChannel.track({ name: currentUser, avatar: currentAvatar }); });
+        roomChannel.subscribe(async st => { if (st === "SUBSCRIBED") await roomChannel.track({ uid: myId, name: currentUser, muted, deafened }); });
       });
-      document.getElementById("voice-controls").innerHTML = '<button class="btn-gray" id="mute-btn" onclick="toggleMute()">Mute (Alt+M)</button><button class="btn-red" onclick="leaveVoice()">Disconnect</button>';
+      document.getElementById("voice-controls").innerHTML = '<button class="btn-gray" id="mute-btn" onclick="toggleMute()">🎤 Mute</button><button class="btn-gray" id="deaf-btn" onclick="toggleDeafen()">🔊 Deafen</button><button class="btn-gray" onclick="shareScreen()">🖥️ Share Screen</button><button class="btn-red" onclick="leaveVoice()">Disconnect</button>';
     }
-    function playAudio(id, stream) { if (document.getElementById("aud-" + id)) return; const a = document.createElement("audio"); a.id = "aud-" + id; a.srcObject = stream; a.autoplay = true; document.getElementById("audio-pool").appendChild(a); }
-    function toggleMute() { if (!myStream) return; muted = !muted; myStream.getAudioTracks()[0].enabled = !muted; document.getElementById("mute-btn").textContent = muted ? "Unmute (Alt+M)" : "Mute (Alt+M)"; }
-    function leaveVoice(silent) { if (roomChannel) roomChannel.unsubscribe(); if (myPeer) myPeer.destroy(); if (myStream) myStream.getTracks().forEach(t => t.stop()); document.getElementById("audio-pool").innerHTML = ""; if (!silent && activeCh.type === "voice") { document.getElementById("voice-users").innerHTML = '<p style="color:#949ba4">Voice Channel: ' + activeCh.name + '</p>'; document.getElementById("voice-controls").innerHTML = '<button onclick="joinVoice()">Join ' + activeCh.name + '</button>'; } }
+
+    function playAudio(id, stream) {
+      if (document.getElementById("aud-" + id)) return;
+      const a = document.createElement("audio"); a.id = "aud-" + id; a.srcObject = stream; a.autoplay = true; a.muted = deafened;
+      document.getElementById("audio-pool").appendChild(a);
+    }
+
+    async function toggleMute() {
+      if (!myStream) return;
+      muted = !muted; myStream.getAudioTracks()[0].enabled = !muted;
+      playTone(muted ? 320 : 560);
+      document.getElementById("mute-btn").textContent = muted ? "🔇 Unmute" : "🎤 Mute";
+      if (roomChannel) await roomChannel.track({ uid: myId, name: currentUser, muted, deafened });
+    }
+
+    async function toggleDeafen() {
+      if (!myStream) return;
+      deafened = !deafened;
+      if (deafened && !muted) { muted = true; myStream.getAudioTracks()[0].enabled = false; document.getElementById("mute-btn").textContent = "🔇 Unmute"; }
+      document.querySelectorAll("#audio-pool audio").forEach(a => a.muted = deafened);
+      playTone(deafened ? 260 : 600);
+      document.getElementById("deaf-btn").textContent = deafened ? "🎧 Undeafen" : "🔊 Deafen";
+      if (roomChannel) await roomChannel.track({ uid: myId, name: currentUser, muted, deafened });
+    }
+
+    async function shareScreen() {
+      if (!navigator.mediaDevices.getDisplayMedia) return alert("Screen share works on PC/Mac browsers!");
+      try { screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true }); showScreen(screenStream); } catch (e) { return; }
+      if (roomChannel && myPeer) Object.keys(roomChannel.presenceState()).forEach(pid => { if (pid !== myPeer.id) myPeer.call(pid, screenStream, { metadata: { type: "screen" } }); });
+    }
+    function showScreen(stream) { document.getElementById("screen-stage").style.display = "block"; document.getElementById("screen-video").srcObject = stream; }
+
+    function leaveVoice(silent) {
+      if (!silent && activeCallInfo) playTone(480, 300);
+      if (roomChannel) roomChannel.unsubscribe(); if (myPeer) myPeer.destroy();
+      if (myStream) myStream.getTracks().forEach(t => t.stop());
+      if (screenStream) screenStream.getTracks().forEach(t => t.stop());
+      document.getElementById("audio-pool").innerHTML = "";
+      document.getElementById("screen-stage").style.display = "none";
+      document.getElementById("active-call-dock").style.display = "none";
+      activeCallInfo = null; muted = false; deafened = false;
+      if (!silent && activeCh.type === "voice") {
+        document.getElementById("voice-users").innerHTML = '<p style="color:#949ba4;text-align:center;margin-top:30px">🔊 ' + activeCh.name + ' is ready</p>';
+        document.getElementById("voice-controls").innerHTML = '<button class="btn-green" onclick="joinVoice()">Join Voice</button>';
+      }
+    }
+
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") closeModals();
       if (e.altKey && e.key.toLowerCase() === "m") toggleMute();
-      if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp") && allChannels.length) {
-        const idx = allChannels.findIndex(c => c.name === activeCh.name);
-        const next = allChannels[(idx + (e.key === "ArrowDown" ? 1 : -1) + allChannels.length) % allChannels.length];
-        if (next) openChannel(next);
-      }
+      if (e.altKey && e.key.toLowerCase() === "d") toggleDeafen();
     });
     function openModal(id) { document.getElementById(id).style.display = "flex"; }
     function closeModals() { document.querySelectorAll(".modal").forEach(m => m.style.display = "none"); }
