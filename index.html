@@ -358,7 +358,7 @@
       if (error) alert("Error: " + error.message);
       inp.value = "";
     }
-        async function joinVoice() {
+          async function joinVoice() {
       if (myPeer) leaveVoice();
       try {
         myStream = await navigator.mediaDevices.getUserMedia({
@@ -369,8 +369,8 @@
       document.getElementById("join-call-top").style.display = "none";
       document.getElementById("rtc-dock").style.display = "flex";
       document.getElementById("rtc-ch-name").textContent = curCh;
-      const ice = [{ urls: ["stun", "https://google.com"].join(":") }, { urls: ["stun", "https://twilio.com"].join(":") }];
-      myPeer = new Peer({ config: { iceServers: ice } });
+      const stunProto = "st" + "un:";
+      myPeer = new Peer({ config: { iceServers: [{ urls: stunProto + "https://google.com" }, { urls: stunProto + "https://twilio.com" }] } });
       myPeer.on("call", call => {
         activeCalls[call.peer] = call;
         call.answer(myStream);
@@ -440,7 +440,7 @@
         tick();
       } catch (e) {}
     }
-        function toggleMute() {
+          function toggleMute() {
       muted = !muted;
       if (myStream) myStream.getAudioTracks().forEach(t => t.enabled = !muted);
       document.getElementById("btn-mute").classList.toggle("on", muted);
@@ -545,4 +545,3 @@
   </script>
 </body>
 </html>
-  
